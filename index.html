@@ -1060,6 +1060,7 @@
           else if (!conn.mid || this.clientConns[conn.mid] !== conn) return;
           else if (msg.type === 'LEAVE') this.removeMember(conn.mid);
           else if (msg.type === 'READY') this.markReady(conn.mid);
+          else if (msg.type === 'OPTION') this.setOption(msg.key, msg.value, conn.mid);
           else if (msg.type === 'PICK') { if (!this.currentGameId) this.hostSelectGame(msg.gameId); }
           else if (msg.type === 'AGAIN') { if (this.currentGameId && !this.intro && this.matchDone) this.requestRestartGame(); }
           else if (msg.type === 'HUB') { if (this.intro) this.backToHub(); }
@@ -1330,7 +1331,7 @@
           this.endMatchView();
           if (wasIn) showToast(packet.reason || 'Đã về phòng, chọn trò khác nhé.', 'info');
         } else if (packet.type === 'INTRO') {
-          if (this.intro) { this.intro.options = packet.options; this.intro.ready = packet.ready; this.renderIntro(); }
+          if (this.intro) { this.intro.options = packet.options; this.intro.ready = packet.ready; this.intro.changedBy = packet.changedBy; this.noteOption(); this.renderIntro(); }
         } else if (['PROPOSE', 'ANSWER', 'WITHDRAW'].includes(packet.type)) {
           this.onProposalPacket(packet);
         } else if (packet.type === 'GO') {
@@ -1481,7 +1482,7 @@
         const opt = GAME_OPTIONS[g.id];
         const cur = opt && (it.options[opt.key] ?? opt.choices[0][0]);
         const options = !opt ? '' : `<div class="opt"><span>${opt.label}</span><div class="seg">${opt.choices.map(([v, t]) =>
-          `<button class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}" ${this.isHost ? '' : 'disabled'} onclick="App.setOption('${opt.key}', ${JSON.stringify(v)})">${t}</button>`).join('')}</div></div>`;
+          `<button class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}" onclick="App.setOption('${opt.key}', ${JSON.stringify(v)})">${t}</button>`).join('')}</div></div>`;
         const other = this.players.find(p => p.id !== this.myId);
         const iAmReady = online && it.ready[this.myId];
         const label = !online ? 'Bắt đầu' : iAmReady ? `Chờ ${escapeHtml(other.name)} sẵn sàng...` : 'Sẵn sàng';
@@ -1490,18 +1491,31 @@
           <div class="go">${note}<button class="btn main wide" ${iAmReady ? 'disabled' : ''} onclick="App.setReady()">${label}</button></div>`);
       },
 
-      setOption(key, value) {
-        if (!this.isHost || !this.intro) return;
-        SoundFX.play('tap');
-        const it = this.intro;
+      // Ai trong hai người cũng đổi được; máy khách nhờ chủ phòng áp dụng
+      setOption(key, value, by = null) {
+        const it = this.intro, opt = it && GAME_OPTIONS[it.gameId];
+        if (!opt || opt.key !== key || !opt.choices.some(c => c[0] === value)) return;
+        if ((it.options[key] ?? opt.choices[0][0]) === value) return;
+        if (!by) SoundFX.play('tap');
+        if (!this.isHost) return this.ask({ type: 'OPTION', key, value });
         it.options = this.gameOpts[it.gameId] = { ...it.options, [key]: value };
         it.ready = {}; // đổi lựa chọn thì cả hai xác nhận lại
+        it.changedBy = by || this.myId;
         this.syncIntro();
       },
 
+      noteOption() {
+        const it = this.intro, p = this.players.find(x => x.id === it.changedBy);
+        it.changedBy = null;
+        if (!p || p.id === this.myId || this.mode !== 'online') return;
+        const opt = GAME_OPTIONS[it.gameId], c = opt.choices.find(x => x[0] === it.options[opt.key]);
+        showToast(`${p.name} vừa chọn: ${opt.label.toLowerCase()} ${c[1].toLowerCase()}`.replace('số lượng ', ''));
+      },
+
       syncIntro() {
-        const { options, ready } = this.intro;
-        this.broadcast({ type: 'INTRO', options, ready });
+        const { options, ready, changedBy } = this.intro;
+        this.broadcast({ type: 'INTRO', options, ready, changedBy });
+        this.noteOption();
         this.renderIntro();
       },
 
