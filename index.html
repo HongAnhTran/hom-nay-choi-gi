@@ -234,8 +234,17 @@
     .sea .hit { background: #d9545a; }
     .sea .hit::after { content: ''; width: 46%; height: 46%; background: #fff; clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
     .sea .sunk { background: #8c1f26; }
+    .sea > * { position: relative; }
+    .sea .scan:not(.hit):not(.miss):not(.ship) { background: #4a8fae; }
+    .sea .aim { box-shadow: inset 0 0 0 3px #fff; }
+    .sea em { position: absolute; left: 4px; top: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--mark); color: var(--ink); font-size: 13px; font-weight: 700; font-style: normal; line-height: 18px; text-align: center; }
+    .sea .fx.miss::before, .sea .fx.hit::before { content: ''; position: absolute; inset: 10%; border-radius: 50%; border: 3px solid #cfe6f1; animation: splash .6s ease-out both; pointer-events: none; }
+    .sea .fx.hit::before { border-color: var(--mark); border-width: 6px; }
+    .sea .fx.hit::after { animation: burst .35s ease-out; }
+    @keyframes splash { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+    @keyframes burst { from { transform: scale(2.2); } }
     .sea .just { box-shadow: inset 0 0 0 3px var(--mark); }
-    @media (hover: hover) { .sea button:not(:disabled):hover { filter: brightness(1.12); } }
+    @media (hover: hover) { .sea button:not(:disabled):not(.ship):not(.hit):not(.miss):hover { background: #3a7f9f; } }
     .mini { width: 172px; margin: 0 auto; } .mini .sea { gap: 1px; }
     .mini p { text-align: center; margin-bottom: 6px; }
     .ships { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -689,7 +698,9 @@
       { id: 'battleship', title: 'Bắn tàu', kind: 'Giấu tàu của mình, dò tàu của đối thủ.', minP: 2, maxP: 2,
         rules: `<p>Mỗi người giấu 3 tàu dài 4, 3 và 2 ô trên biển 7×7.</p>
           <ul><li><b>Xếp tàu:</b> chọn một tàu rồi chạm ô muốn đặt. Chạm lại vào tàu đang chọn để xoay.</li>
-          <li><b>Bắn:</b> chạm một ô trên biển đối thủ. Trúng thì được bắn tiếp, trượt thì đổi lượt.</li></ul>
+          <li><b>Bắn:</b> chạm một ô trên biển đối thủ. Trúng thì được bắn tiếp, trượt thì đổi lượt.</li>
+          <li><b>Dò sóng</b> (1 lần): biết một vùng 3×3 có mấy ô tàu, rồi đổi lượt.</li>
+          <li><b>Bom lớn</b> (1 lần): nổ 5 ô hình dấu cộng.</li></ul>
           <p>Ai đánh chìm cả 3 tàu trước thì thắng.</p>` },
       { id: 'mastermind', title: 'Đoán mật mã', kind: 'Suy luận ra 4 chữ số từ các lần đoán.', minP: 2, maxP: 2,
         rules: `<p>Mật mã gồm <b>4 chữ số khác nhau</b>. Sau mỗi lần đoán bạn được biết:</p>
@@ -717,6 +728,7 @@
 
     const PEER_PREFIX = 'tutaphub-vn-';
     const RECONNECT_MS = 90000; // giữ chỗ cho người rớt mạng trong 90 giây
+    const HOST_GONE_MS = 40000; // mã phòng biến mất chừng này thì coi như chủ phòng đã đi
 
     const App = {
       mode: null,          // 'online' | 'local'
@@ -739,6 +751,8 @@
       lastSync: {},        // Chủ phòng: gói đồng bộ gần nhất của từng người
       reconnecting: false,
       intro: null,         // Đang đọc luật, chờ sẵn sàng
+      pending: null,       // Đề nghị mình đã gửi, chờ trả lời
+      asked: null,         // Đề nghị của người kia, chờ mình trả lời
       gameOpts: {},        // Lựa chọn gần nhất của từng trò
       token: '',
 
@@ -757,13 +771,22 @@
 
 
         const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+        let seat = null;
+        try { seat = JSON.parse(sessionStorage.getItem('tutaphub_seat')); } catch (e) {}
         if (room.length === 5) this.showInvite(room);
+        else if (seat && seat.code) this.showInvite(seat.code); // vừa tải lại trang khi đang ở trong phòng
 
-        $('modal').addEventListener('click', e => { if (e.target === $('modal')) this.closeModal(); });
+        $('modal').addEventListener('click', e => { if (e.target === $('modal')) this.dismissModal(); });
+        $('modal').addEventListener('cancel', e => { e.preventDefault(); this.dismissModal(); });
+        $('modal').addEventListener('close', () => { if (!$('modal').open) this.dismissModal(); });
         window.addEventListener('popstate', () => {
           if (!this.mode) return;
           history.pushState({ hub: 1 }, '');
           this.goBack();
+        });
+        // Chủ phòng đóng hẳn trang: báo để người kia nhận phòng ngay, không phải chờ
+        window.addEventListener('pagehide', e => {
+          if (!e.persisted && this.mode === 'online' && this.isHost) this.broadcast({ type: 'ROOM_CLOSED' });
         });
         window.addEventListener('beforeunload', e => { if (this.mode === 'online') e.preventDefault(); });
         this.switchScreen('landing');
@@ -849,7 +872,7 @@
         document.body.classList.toggle('home', name === 'landing');
         $('bar-back').hidden = name === 'landing';
         $('bar-rules').hidden = !inGame || !!this.intro;
-        $('bar-restart').hidden = !inGame || !this.isHost || !!this.intro;
+        $('bar-restart').hidden = !inGame || !!this.intro;
         const meta = GAMES_CATALOG.find(g => g.id === this.currentGameId);
         $('bar-name').textContent = inGame && meta ? meta.title : 'Hôm nay chơi gì?';
         $('bar-sub').textContent = name === 'landing' ? '' : this.mode === 'local' ? 'Chơi chung một máy' : `Phòng ${this.roomCode}`;
@@ -860,9 +883,16 @@
       },
 
       goBack() {
+        if ($('modal').open) return this.dismissModal();
         SoundFX.play('tap');
-        if (this.currentGameId && (this.isHost || this.matchDone)) return this.requestBackToHub();
-        this.confirmBackToLanding();
+        if (!this.currentGameId) return this.confirmBackToLanding();
+        if (this.mode === 'local' || this.intro) return this.requestBackToHub();
+        const other = this.otherPlayer();
+        this.openModal(this.matchDone ? 'Đổi trò khác?' : 'Dừng ván này?', `<p>${other ? escapeHtml(other.name) : 'Người kia'} cần đồng ý thì mới đổi trò được.</p>`, [
+          { label: 'Rời phòng', cls: 'danger', onClick: () => { this.closeModal(); this.confirmBackToLanding(); } },
+          { label: 'Đổi trò', cls: '', onClick: () => { this.closeModal(); this.requestBackToHub(); } },
+          { label: this.matchDone ? 'Ở lại' : 'Chơi tiếp', cls: 'main wide', onClick: () => this.closeModal() }
+        ]);
       },
 
       /* -------------------- CHƠI CHUNG 1 MÁY -------------------- */
@@ -919,34 +949,106 @@
         this.wins = {};
         this.busy('btn-create-room', 'Đang tạo phòng...');
 
-        const peer = this.peer = new Peer(PEER_PREFIX + this.roomCode, { debug: 1 });
-        let opened = false;
-        peer.on('open', id => {
-          if (opened || this.peer !== peer) return; // mở lại sau khi mất máy chủ: giữ nguyên phòng
-          opened = true;
+        this.openHostPeer(ok => {
           this.busy('btn-create-room');
+          if (ok === 'taken') return this.createOnlineRoom();
+          if (!ok) {
+            showToast('Không tạo được phòng. Kiểm tra mạng rồi thử lại.', 'error');
+            return this.cleanupPeer();
+          }
           this.mode = 'online';
-          this.myId = id;
-          this.members = [{ id, name: this.myName, colorIdx: 0, isHost: true }];
+          this.myId = PEER_PREFIX + this.roomCode;
+          this.members = [{ id: this.myId, name: this.myName, colorIdx: 0, isHost: true }];
           this.players = this.members.slice();
           this.currentGameId = this.playingId = null;
+          this.rememberSeat(this.roomCode, '');
           this.renderHub();
           this.switchScreen('hub');
         });
+      },
+
+      // Giữ mã phòng trên máy chủ PeerJS. done(true | 'taken' | false)
+      openHostPeer(done) {
+        const peer = this.peer = new Peer(PEER_PREFIX + this.roomCode, { debug: 0 });
+        let opened = false, settled = false;
+        const finish = r => { if (!settled && this.peer === peer) { settled = true; done(r); } };
+        peer.on('open', () => { opened = true; finish(true); });
         peer.on('connection', conn => this.setupHostIncomingConnection(conn));
         // Mất máy chủ mã phòng: tự nối lại để người mới vẫn vào được
         peer.on('disconnected', () => {
+          if (!opened) return;
           setTimeout(() => { if (this.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} } }, 1500);
         });
         peer.on('error', err => {
           if (this.peer !== peer) return;
-          this.busy('btn-create-room');
-          if (err.type === 'unavailable-id' && !opened) return this.createOnlineRoom();
-          if (!opened) {
-            showToast('Không tạo được phòng. Kiểm tra mạng rồi thử lại.', 'error');
-            this.cleanupPeer();
-          }
+          if (!opened) return finish(err.type === 'unavailable-id' ? 'taken' : false);
+          if (err.type === 'unavailable-id') this.yieldRoom(); // người kia đã thành chủ phòng trong lúc máy này vắng mặt
         });
+      },
+
+      rememberSeat(code, token) {
+        try { sessionStorage.setItem('tutaphub_seat', JSON.stringify({ code, token })); } catch (e) {}
+      },
+
+      // Chủ phòng cũ đi mất: người còn lại giữ phòng, vẫn dùng mã và link cũ
+      becomeHost() {
+        const me = this.members.find(p => p.id === this.myId) || { name: this.myName, colorIdx: 1 };
+        const gone = this.otherPlayer();
+        const myWins = this.wins[this.myId] || 0;
+        const oldPeer = this.peer;
+        this.reconnecting = false;
+        this.hostConn = this.peer = null;
+        clearInterval(this.beat);
+        clearTimeout(this.retryTimer);
+        if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+        this.isHost = true;
+        this.clientConns = {}; this.tokens = {}; this.lastSync = {}; this.awayTimers = {};
+        this.myId = PEER_PREFIX + this.roomCode;
+        this.members = [{ id: this.myId, name: me.name, colorIdx: me.colorIdx, isHost: true }];
+        this.players = this.members.slice();
+        this.wins = { [this.myId]: myWins };
+        this.rememberSeat(this.roomCode, '');
+        this.endMatchView();
+        showToast(`${gone ? gone.name : 'Chủ phòng'} đã rời phòng. Giờ bạn là chủ phòng.`, 'warn');
+
+        // Mã cũ cần vài giây để được nhả ra
+        this.reopening = true;
+        this.renderBanner();
+        const since = Date.now();
+        const attempt = () => {
+          if (!this.reopening) return;
+          this.openHostPeer(ok => {
+            if (!this.reopening) return;
+            if (ok === true) {
+              this.reopening = false;
+              this.renderHub();
+              return;
+            }
+            if (ok === 'taken' && Date.now() - since > 20000) {
+              // Mã cũ vẫn bị giữ: đổi mã mới để không phải chờ mãi
+              this.roomCode = this.generateRoomCode();
+              this.members[0].id = this.myId = PEER_PREFIX + this.roomCode;
+              this.wins = { [this.myId]: myWins };
+              this.rememberSeat(this.roomCode, '');
+              this.renderHub();
+              this.switchScreen('hub');
+              showToast(`Phòng đổi sang mã mới: ${this.roomCode}`, 'warn');
+            }
+            this.retryTimer = setTimeout(attempt, 1500);
+          });
+        };
+        attempt();
+      },
+
+      // Máy này từng là chủ phòng nhưng vắng quá lâu: vào lại phòng như người chơi thứ hai
+      yieldRoom() {
+        const code = this.roomCode, name = this.myName;
+        this.clientConns = {};
+        this.leaveRoom(true);
+        $('input-player-name').value = name;
+        this.showInvite(code);
+        showToast('Phòng đã chuyển cho người kia, đang vào lại...', 'warn');
+        this.joinOnlineRoom(code);
       },
 
       setupHostIncomingConnection(conn) {
@@ -960,7 +1062,8 @@
           else if (msg.type === 'READY') this.markReady(conn.mid);
           else if (msg.type === 'PICK') { if (!this.currentGameId) this.hostSelectGame(msg.gameId); }
           else if (msg.type === 'AGAIN') { if (this.currentGameId && !this.intro && this.matchDone) this.requestRestartGame(); }
-          else if (msg.type === 'HUB') { if (this.currentGameId && this.matchDone) this.backToHub(); }
+          else if (msg.type === 'HUB') { if (this.intro) this.backToHub(); }
+          else if (['PROPOSE', 'ANSWER', 'WITHDRAW'].includes(msg.type)) this.onProposalPacket(msg);
           else if (msg.type === 'GAME_ACTION' && GameEngine.active && this.players.some(p => p.id === conn.mid)) {
             GameEngine.handleActionFromPlayer(conn.mid, msg.payload);
           }
@@ -1016,6 +1119,7 @@
         const p = this.members.find(m => m.id === id);
         if (!p || p.away) return;
         p.away = true;
+        this.clearProposal();
         clearTimeout(this.awayTimers[id]);
         this.awayTimers[id] = setTimeout(() => this.removeMember(id), RECONNECT_MS);
         this.broadcastRoomState();
@@ -1039,7 +1143,7 @@
 
       renderBanner() {
         const away = this.members.filter(p => p.away && p.id !== this.myId).map(p => p.name);
-        const text = this.reconnecting ? 'Mất kết nối, đang tự nối lại...' : away.length ? `${away.join(', ')} bị mất kết nối, đang chờ nối lại...` : '';
+        const text = this.reopening ? 'Đang mở lại phòng để người kia vào lại được...' : this.reconnecting ? 'Mất kết nối, đang tự nối lại...' : away.length ? `${away.join(', ')} bị mất kết nối, đang chờ nối lại...` : '';
         $('net-banner').textContent = text;
         $('net-banner').hidden = !text;
       },
@@ -1096,8 +1200,8 @@
         // Mã nhận diện của lần vào phòng này: tải lại trang vẫn về đúng chỗ cũ
         let saved = null;
         try { saved = JSON.parse(sessionStorage.getItem('tutaphub_seat')); } catch (e) {}
-        this.token = saved && saved.code === code ? saved.token : Math.random().toString(36).slice(2) + Date.now().toString(36);
-        try { sessionStorage.setItem('tutaphub_seat', JSON.stringify({ code, token: this.token })); } catch (e) {}
+        this.token = saved && saved.code === code && saved.token ? saved.token : Math.random().toString(36).slice(2) + Date.now().toString(36);
+        this.rememberSeat(code, this.token);
         this.busy('btn-join-room', 'Đang vào...');
         let retried = false;
         const onResult = ok => {
@@ -1171,9 +1275,10 @@
       startReconnect() {
         if (this.reconnecting || this.mode !== 'online' || this.isHost) return;
         this.reconnecting = true;
+        this.clearProposal();
         clearInterval(this.beat);
         this.renderBanner();
-        const until = Date.now() + RECONNECT_MS;
+        const since = Date.now(), until = since + RECONNECT_MS;
         const attempt = () => {
           if (!this.reconnecting) return;
           this.connectToHost(ok => {
@@ -1182,13 +1287,15 @@
               this.reconnecting = false;
               this.renderBanner();
               showToast('Đã nối lại.', 'success');
-            } else if (Date.now() < until) {
+            } else if (Date.now() < until && !(ok === 'peer-unavailable' && Date.now() - since > HOST_GONE_MS)) {
               this.retryTimer = setTimeout(attempt, 2000);
-            } else {
+            } else if (navigator.onLine === false) {
               const code = this.roomCode;
               this.leaveRoom(true);
               this.showInvite(code);
-              showToast('Mất kết nối với chủ phòng. Bấm Vào phòng để thử lại.', 'warn');
+              showToast('Máy bạn đang mất mạng. Có mạng lại thì bấm Vào phòng.', 'warn');
+            } else {
+              this.becomeHost();
             }
           });
         };
@@ -1208,8 +1315,7 @@
           this.renderHub();
           if (!this.currentGameId && $('screen-hub').hidden) this.switchScreen('hub');
         } else if (packet.type === 'ROOM_CLOSED') {
-          this.leaveRoom();
-          showToast('Chủ phòng đã đóng phòng.', 'warn');
+          this.becomeHost();
         } else if (packet.type === 'START_GAME') {
           // Nối lại vào đúng ván đang mở: giữ nguyên bàn, chỉ nhận trạng thái mới
           if (GameEngine.active && this.currentGameId === packet.gameId && this.currentSeed === packet.seed) return;
@@ -1225,6 +1331,8 @@
           if (wasIn) showToast(packet.reason || 'Đã về phòng, chọn trò khác nhé.', 'info');
         } else if (packet.type === 'INTRO') {
           if (this.intro) { this.intro.options = packet.options; this.intro.ready = packet.ready; this.renderIntro(); }
+        } else if (['PROPOSE', 'ANSWER', 'WITHDRAW'].includes(packet.type)) {
+          this.onProposalPacket(packet);
         } else if (packet.type === 'GO') {
           if (this.intro) this.beginMatch(packet.options);
         } else if (packet.type === 'GAME_SYNC') {
@@ -1248,7 +1356,7 @@
         const { hostConn, clientConns, peer } = this;
         // Gỡ trước khi đóng để sự kiện 'close' không bị hiểu nhầm là mất kết nối
         this.hostConn = null; this.clientConns = {}; this.peer = null; this.members = [];
-        this.reconnecting = false;
+        this.reconnecting = this.reopening = false;
         clearInterval(this.beat);
         clearTimeout(this.retryTimer);
         Object.values(this.awayTimers).forEach(clearTimeout);
@@ -1278,7 +1386,7 @@
       confirmBackToLanding() {
         if (!this.mode) return;
         const text = this.mode === 'local' ? 'Bạn sẽ về màn hình đầu.'
-          : this.isHost ? 'Bạn là chủ phòng nên phòng sẽ đóng lại.'
+          : this.isHost ? (this.otherPlayer() ? `${escapeHtml(this.otherPlayer().name)} sẽ thành chủ phòng. Bạn vẫn vào lại được bằng link cũ.` : 'Phòng sẽ đóng lại.')
           : this.currentGameId ? 'Ván đang chơi sẽ dừng lại.' : 'Bạn vẫn vào lại được bằng mã phòng.';
         this.openModal('Rời phòng?', `<p>${text}</p>`, [
           { label: 'Ở lại', cls: '', onClick: () => this.closeModal() },
@@ -1433,17 +1541,100 @@
       requestRestartGame() {
         if (!this.currentGameId || this.intro) return;
         SoundFX.play('tap');
-        if (!this.isHost) return this.ask({ type: 'AGAIN' });
-        this.ifSure('Chơi lại từ đầu?', 'Chơi lại', () => {
-          const meta = GAMES_CATALOG.find(g => g.id === this.currentGameId);
-          this.players = this.members.slice();
-          this.startNewMatch(meta.id, (GameEngine.active && GameEngine.active.options) || {});
-        });
+        if (this.matchDone) return this.isHost ? this.restartNow() : this.ask({ type: 'AGAIN' });
+        if (this.mode === 'local') return this.ifSure('Chơi lại từ đầu?', 'Chơi lại', () => this.restartNow());
+        this.propose('restart');
+      },
+
+      restartNow() {
+        if (!this.currentGameId || this.members.length < 2) return;
+        this.players = this.members.slice();
+        this.startNewMatch(this.currentGameId, (GameEngine.active && GameEngine.active.options) || {});
       },
 
       requestBackToHub() {
-        if (!this.isHost) return this.ask({ type: 'HUB' });
-        this.ifSure('Đổi trò khác?', 'Đổi trò', () => this.backToHub());
+        if (this.mode === 'local') return this.ifSure('Đổi trò khác?', 'Đổi trò', () => this.backToHub());
+        if (this.intro) return this.isHost ? this.backToHub() : this.ask({ type: 'HUB' });
+        this.propose('hub');
+      },
+
+      /* ---- Đổi trò / chơi lại giữa ván: người kia phải đồng ý. Chủ phòng là máy thực hiện ---- */
+      otherPlayer() { return this.members.find(p => p.id !== this.myId); },
+
+      sendOther(packet) {
+        const c = this.isHost ? Object.values(this.clientConns)[0] : this.hostConn;
+        if (!c || !c.open || this.reconnecting) return false;
+        c.send(packet);
+        return true;
+      },
+
+      propose(kind) {
+        const other = this.otherPlayer();
+        if (this.isHost && (!other || other.away)) return this.runProposal(kind); // không có ai để hỏi
+        if (!this.sendOther({ type: 'PROPOSE', kind })) return showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
+        const name = other ? other.name : 'người kia';
+        this.openModal(`Chờ ${name} đồng ý`, `<p>${kind === 'hub' ? 'Bạn vừa đề nghị đổi trò.' : 'Bạn vừa đề nghị chơi lại từ đầu.'}</p>`,
+          [{ label: 'Rút lại, chơi tiếp', cls: '', onClick: () => this.cancelProposal() }]);
+        this.modalGuard = () => this.cancelProposal();
+        this.pending = kind;
+        this.pendingTimer = setTimeout(() => this.cancelProposal(`${name} chưa trả lời, ván vẫn tiếp tục.`), 45000);
+      },
+
+      cancelProposal(reason) {
+        if (!this.pending) return;
+        this.clearProposal();
+        this.sendOther({ type: 'WITHDRAW' });
+        if (reason) showToast(reason);
+      },
+
+      clearProposal() {
+        clearTimeout(this.pendingTimer);
+        if (!this.pending && !this.asked) return;
+        this.pending = this.asked = null;
+        this.closeModal();
+      },
+
+      answerProposal(ok) {
+        const kind = this.asked;
+        if (!kind) return;
+        this.clearProposal();
+        this.sendOther({ type: 'ANSWER', ok });
+        if (ok && this.isHost) this.runProposal(kind);
+      },
+
+      runProposal(kind) {
+        if (kind === 'hub') this.backToHub();
+        else this.restartNow();
+      },
+
+      onProposalPacket(msg) {
+        const other = this.otherPlayer();
+        const name = other ? other.name : 'Người kia';
+        if (msg.type === 'PROPOSE') {
+          if (!this.currentGameId || this.intro) return;
+          const kind = msg.kind === 'restart' ? 'restart' : 'hub';
+          const same = this.pending === kind;
+          this.clearProposal();
+          if (same) { if (this.isHost) this.runProposal(kind); return; } // cả hai cùng muốn
+          SoundFX.play('turn');
+          if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+          this.openModal(kind === 'hub' ? `${name} muốn đổi trò` : `${name} muốn chơi lại từ đầu`,
+            `<p>${this.matchDone ? 'Đồng ý thì cả hai về phòng để chọn trò khác.' : 'Đồng ý thì ván này dừng lại, không tính thắng thua.'}</p>`, [
+            { label: this.matchDone ? 'Chưa đổi' : 'Chơi tiếp', cls: '', onClick: () => this.answerProposal(false) },
+            { label: 'Đồng ý', cls: 'main', onClick: () => this.answerProposal(true) }
+          ]);
+          this.modalGuard = () => this.answerProposal(false);
+          this.asked = kind;
+        } else if (msg.type === 'ANSWER') {
+          const kind = this.pending;
+          if (!kind) return;
+          this.clearProposal();
+          if (!msg.ok) showToast(`${name} chưa muốn ${kind === 'hub' ? 'đổi trò' : 'chơi lại'}.`);
+          else if (this.isHost) this.runProposal(kind);
+        } else if (msg.type === 'WITHDRAW' && this.asked) {
+          this.clearProposal();
+          showToast(`${name} đã rút lại đề nghị.`);
+        }
       },
 
       endMatchView() {
@@ -1465,6 +1656,7 @@
 
       /* -------------------- HỘP THOẠI & MÀN CHE -------------------- */
       openModal(title, htmlBody, actions = null) {
+        this.modalGuard = null;
         $('modal-title').textContent = title;
         $('modal-body').innerHTML = htmlBody;
         const box = $('modal-actions');
@@ -1480,7 +1672,14 @@
         $('modal').scrollTop = 0;
       },
 
-      closeModal() { if ($('modal').open) $('modal').close(); },
+      closeModal() { this.modalGuard = null; if ($('modal').open) $('modal').close(); },
+
+      // Bấm ra ngoài, nút Back hay Esc: tính là từ chối hoặc rút lại nếu đang có đề nghị
+      dismissModal() {
+        const guard = this.modalGuard;
+        this.closeModal();
+        if (guard) guard();
+      },
 
       showRulesModal() {
         SoundFX.play('tap');
@@ -1514,6 +1713,7 @@
         clearTimeout(this.winTimer);
         this.active = null;
         App.intro = null;
+        App.clearProposal();
         App.matchDone = true;
         $('pass-shield').hidden = true;
         $('game-stage').innerHTML = '';
@@ -1575,6 +1775,7 @@
         $('game-footer').innerHTML = `<div class="row"><button class="btn grow" onclick="App.requestBackToHub()">Đổi trò</button><button class="btn main grow" onclick="App.requestRestartGame()">Chơi ván mới</button></div>`;
         // Chờ một nhịp để mọi người kịp nhìn nước cuối
         this.winTimer = setTimeout(() => {
+          if (App.pending || App.asked) return;
           const actions = [{ label: 'Xem lại bàn', cls: '', onClick: () => App.closeModal() }];
           actions.push({ label: 'Chơi ván mới', cls: 'main', onClick: () => { App.closeModal(); App.requestRestartGame(); } });
           App.openModal(title, detailHtml, actions);
@@ -2271,7 +2472,9 @@
       placeHorizontal: true,
 
       holdIdx: null,   // 1 máy: giữ màn hình người vừa bắn trượt một nhịp
-      lastShot: -1,
+      power: null,     // chiêu đang chọn: 'scan' | 'bomb'
+      aim: null,
+      fresh: false,
       timer: null,
 
       init(stage, seed) {
@@ -2279,14 +2482,15 @@
         this.cleanup();
         this.state = {
           phase: 'setup', ready: [false, false], boards: [null, null],
-          turnIdx: rng() < 0.5 ? 0 : 1, lastMsg: '', winnerIdx: null
+          turnIdx: rng() < 0.5 ? 0 : 1, lastMsg: '', winnerIdx: null,
+          power: [{ scan: 1, bomb: 1 }, { scan: 1, bomb: 1 }], scans: [[], []], lastShots: []
         };
         this.localSetupIdx = 0;
         this.autoRandomizeDraft();
         this.render();
       },
 
-      cleanup() { clearTimeout(this.timer); this.holdIdx = null; this.lastShot = -1; },
+      cleanup() { clearTimeout(this.timer); this.holdIdx = null; this.power = this.aim = null; },
 
       getMyPlayerIdx() {
         if (App.mode === 'local') {
@@ -2368,18 +2572,27 @@
           const shot = b.shotsReceived[i], s = b.ships.find(x => x.cells.includes(i));
           return shot === 'hit' ? (s && sunk(b, s) ? 'hit sunk' : 'hit') : shot === 'miss' ? 'miss' : show && s ? 'ship' : '';
         };
+        const justOn = i => this.fresh && st.lastShots.includes(i);
+        const seen = st.lastShots, scans = st.scans[myIdx], aimed = this.aim !== null ? this.area(this.power, this.aim) : [];
         const radar = Array.from({ length: 49 }, (_, i) => {
-          const k = cls(board, i, ended);
-          return `<button ${board.shotsReceived[i] || ended ? 'disabled' : ''} class="${k} ${this.lastShot === i && (App.mode === 'local' || st.lastTarget === 1 - myIdx) ? 'just' : ''}" aria-label="Hàng ${Math.floor(i / 7) + 1} cột ${i % 7 + 1}${k.includes('hit') ? ', trúng' : k === 'miss' ? ', trượt' : ''}" onclick="${M}.fireAt(${i})"></button>`;
+          const k = cls(board, i, ended), scan = scans.find(s => s.at === i);
+          const mark = st.lastTarget === 1 - myIdx && seen.includes(i) ? `just ${justOn(i) ? 'fx' : ''}` : '';
+          return `<button ${(!this.power && board.shotsReceived[i]) || ended ? 'disabled' : ''} class="${k} ${mark} ${scans.some(s => s.cells.includes(i)) ? 'scan' : ''} ${aimed.includes(i) ? 'aim' : ''}" aria-label="Hàng ${Math.floor(i / 7) + 1} cột ${i % 7 + 1}${k.includes('hit') ? ', trúng' : k === 'miss' ? ', trượt' : ''}${scan ? `, vùng này có ${scan.n} ô tàu` : ''}" onclick="${M}.fireAt(${i})">${scan ? `<em>${scan.n}</em>` : ''}</button>`;
         }).join('');
+        const have = st.power[myIdx];
+        const tool = (kind, label) => `<button class="btn sm grow ${this.power === kind ? 'on' : ''}" aria-pressed="${this.power === kind}" ${mine && have[kind] ? '' : 'disabled'} onclick="${M}.setMode('${kind}')">${label}${have[kind] ? '' : ' (đã dùng)'}</button>`;
+        const lastScan = scans[scans.length - 1];
+        const guide = this.power ? (this.aim !== null ? 'Chạm lại để dùng, hoặc chọn chỗ khác' : this.power === 'scan' ? 'Chọn vùng 3×3 để biết có mấy ô tàu' : 'Chọn chỗ thả bom, nổ 5 ô hình dấu cộng')
+          : !ended && lastScan && st.lastKind === 'scan' && st.lastTarget === 1 - myIdx ? `Vùng này có ${lastScan.n} ô tàu` : `Biển của ${escapeHtml(enemy.name)}`;
         const left = i => { const b = st.boards[i]; return `Còn ${3 - b.ships.filter(s => sunk(b, s)).length} tàu`; };
         const actor = this.holdIdx !== null ? this.holdIdx : st.turnIdx;
         UI.stage(`
           ${UI.seats(App.players.map((p, i) => ({ p, on: !ended && actor === i, sub: left(i) })))}
           <p class="status">${escapeHtml(st.lastMsg)} ${ended || this.holdIdx !== null ? '' : UI.turnText(App.players[st.turnIdx], ' bắn')}</p>
-          <p class="hintline">Biển của ${escapeHtml(enemy.name)}</p>
+          <p class="hintline">${guide}</p>
           <div class="sea">${radar}</div>
-          ${App.mode === 'online' ? `<div class="mini"><p class="hintline">Tàu của bạn</p><div class="sea">${Array.from({ length: 49 }, (_, i) => `<div class="${cls(mineBoard, i, true)}"></div>`).join('')}</div></div>` : ''}`);
+          ${ended ? '' : `<div class="row">${tool('scan', 'Dò sóng')}${tool('bomb', 'Bom lớn')}</div>`}
+          ${App.mode === 'online' ? `<div class="mini"><p class="hintline">Tàu của bạn</p><div class="sea">${Array.from({ length: 49 }, (_, i) => `<div class="${cls(mineBoard, i, true)} ${st.lastTarget === myIdx && seen.includes(i) ? `just ${justOn(i) ? 'fx' : ''}` : ''}"></div>`).join('')}</div></div>` : ''}`);
         UI.noteTurn(mine);
       },
 
@@ -2431,13 +2644,37 @@
         }
       },
 
+      // Vùng tác động của mỗi chiêu
+      area(kind, idx) {
+        const r = Math.floor(idx / 7), c = idx % 7;
+        const all = Array.from({ length: 49 }, (_, i) => i);
+        const d = i => [Math.abs(Math.floor(i / 7) - r), Math.abs(i % 7 - c)];
+        if (kind === 'scan') return all.filter(i => Math.max(...d(i)) <= 1);
+        if (kind === 'bomb') return all.filter(i => d(i)[0] + d(i)[1] <= 1);
+        return [idx];
+      },
+
+      setMode(kind) {
+        SoundFX.play('tap');
+        this.power = this.power === kind ? null : kind;
+        this.aim = null;
+        this.render();
+      },
+
       fireAt(cellIdx) {
         const st = this.state;
         if (st.phase !== 'battle' || this.holdIdx !== null) return;
         const turnP = App.players[st.turnIdx];
         if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name} bắn.`);
-        if (st.boards[1 - st.turnIdx].shotsReceived[cellIdx]) return;
-        App.sendGameAction({ type: 'FIRE', cellIdx }, turnP.id);
+        const shots = st.boards[1 - st.turnIdx].shotsReceived;
+        if (!this.power && shots[cellIdx]) return;
+        if (this.power && this.aim !== cellIdx) { // chiêu chỉ có một lần nên ngắm trước, chạm lại mới dùng
+          SoundFX.play('tap');
+          this.aim = cellIdx;
+          return this.render();
+        }
+        if (this.power === 'bomb' && this.area('bomb', cellIdx).every(i => shots[i])) return showToast('Chỗ này bắn hết rồi, chọn chỗ khác nhé.');
+        App.sendGameAction({ type: 'FIRE', cellIdx, kind: this.power || 'shot' }, turnP.id);
       },
 
       onHostAction(actorId, payload) {
@@ -2446,60 +2683,56 @@
         if (pIdx !== 0 && pIdx !== 1) return;
 
         if (payload.type === 'READY' && st.phase === 'setup') {
-          st.boards[pIdx] = {
-            ships: payload.ships,
-            shotsReceived: {}
-          };
+          st.boards[pIdx] = { ships: payload.ships, shotsReceived: {} };
           st.ready[pIdx] = true;
           if (st.ready[0] && st.ready[1]) {
             st.phase = 'battle';
             st.lastMsg = 'Hai bên đã giấu tàu xong.';
           }
-          this.syncState('tap');
-          return;
+          return this.syncState('tap');
+        }
+        if (payload.type !== 'FIRE' || st.phase !== 'battle' || pIdx !== st.turnIdx) return;
+
+        const foe = 1 - pIdx, board = st.boards[foe], shots = board.shotsReceived;
+        const c = payload.cellIdx, kind = ['scan', 'bomb'].includes(payload.kind) ? payload.kind : 'shot';
+        if (!Number.isInteger(c) || c < 0 || c >= 49) return;
+        if (kind !== 'shot' && !st.power[pIdx][kind]) return;
+        const shipAt = i => board.ships.find(s => s.cells.includes(i));
+        st.lastTarget = foe;
+        st.lastKind = kind;
+
+        if (kind === 'scan') {
+          const cells = this.area('scan', c);
+          st.power[pIdx].scan = 0;
+          st.scans[pIdx].push({ at: c, cells, n: cells.filter(i => shipAt(i) && shots[i] !== 'hit').length });
+          st.lastShots = [];
+          st.missed = true;
+          st.turnIdx = foe;
+          st.lastMsg = `${App.players[pIdx].name} vừa dò sóng.`;
+          return this.syncState('turn');
         }
 
-        if (payload.type === 'FIRE' && st.phase === 'battle') {
-          if (pIdx !== st.turnIdx) return;
-          const enemyIdx = 1 - pIdx;
-          const enemyBoard = st.boards[enemyIdx];
-          const c = payload.cellIdx;
-          if (c < 0 || c >= 49 || enemyBoard.shotsReceived[c]) return;
-
-          const hitShip = enemyBoard.ships.find(s => s.cells.includes(c));
-          let sound = 'tap';
-          st.lastShot = c;
-          st.lastTarget = enemyIdx;
-          st.missed = !hitShip;
-          if (hitShip) {
-            enemyBoard.shotsReceived[c] = 'hit';
-            const isSunk = hitShip.cells.every(x => enemyBoard.shotsReceived[x] === 'hit');
-            sound = isSunk ? 'boom' : 'score';
-            st.lastMsg = isSunk
-              ? `Chìm tàu ${hitShip.size} ô!`
-              : 'Trúng rồi, bắn tiếp!';
-
-            // Kiểm tra chìm hết 3 tàu chưa
-            const allSunk = enemyBoard.ships.every(s => s.cells.every(x => enemyBoard.shotsReceived[x] === 'hit'));
-            if (allSunk) {
-              st.phase = 'ended';
-              st.winnerIdx = pIdx;
-              st.lastMsg = 'Cả 3 tàu đã chìm.';
-            }
-            // Bắn trúng giữ nguyên st.turnIdx (được bắn tiếp!)
-          } else {
-            enemyBoard.shotsReceived[c] = 'miss';
-            st.turnIdx = enemyIdx;
-            st.lastMsg = 'Trượt.';
-          }
-          this.syncState(sound);
-        }
+        const cells = this.area(kind, c).filter(i => !shots[i]);
+        if (!cells.length) return;
+        if (kind === 'bomb') st.power[pIdx].bomb = 0;
+        const sunk = s => s.cells.every(x => shots[x] === 'hit');
+        const before = board.ships.filter(sunk).length;
+        cells.forEach(i => { shots[i] = shipAt(i) ? 'hit' : 'miss'; });
+        const hits = cells.filter(i => shots[i] === 'hit').length;
+        const after = board.ships.filter(sunk).length;
+        st.lastShots = cells;
+        st.missed = !hits;
+        if (!hits) st.turnIdx = foe;
+        const down = after > before ? `Chìm ${after - before > 1 ? after - before + ' tàu' : 'tàu ' + board.ships.filter(sunk).find(s => s.cells.some(x => cells.includes(x))).size + ' ô'}!` : '';
+        st.lastMsg = after === 3 ? 'Cả 3 tàu đã chìm.' : down || (hits ? (kind === 'bomb' ? `Bom trúng ${hits} ô!` : 'Trúng rồi, bắn tiếp!') : kind === 'bomb' ? 'Bom rơi xuống biển.' : 'Trượt.');
+        if (after === 3) { st.phase = 'ended'; st.winnerIdx = pIdx; }
+        this.syncState(after > before ? 'boom' : hits ? 'score' : 'tap');
       },
 
       // Mỗi máy chỉ nhận tàu của mình; tàu đối thủ chỉ gửi khi đã chìm hoặc hết ván
       viewFor(pIdx) {
         const st = this.state;
-        return { ...st, boards: st.boards.map((b, i) => !b || i === pIdx || st.phase === 'ended' ? b
+        return { ...st, scans: st.scans.map((s, i) => i === pIdx ? s : []), boards: st.boards.map((b, i) => !b || i === pIdx || st.phase === 'ended' ? b
           : { ...b, ships: b.ships.filter(s => s.cells.every(c => b.shotsReceived[c] === 'hit')) }) };
       },
 
@@ -2518,13 +2751,16 @@
         const st = this.state = data.state;
         clearTimeout(this.timer);
         this.holdIdx = null;
-        this.lastShot = st.lastShot === undefined ? -1 : st.lastShot;
+        this.power = this.aim = null;
+        this.fresh = true; // chỉ diễn hiệu ứng nổ ở lần vẽ này
         SoundFX.play(data.sound || 'tap');
-        if (App.mode === 'local' && st.missed) {
+        if (App.mode === 'local' && st.phase === 'battle' && st.missed) {
+          st.missed = false;
           this.holdIdx = 1 - st.turnIdx;
-          this.timer = setTimeout(() => { this.holdIdx = null; this.lastShot = -1; st.lastMsg = ''; this.render(); }, 1300);
+          this.timer = setTimeout(() => { this.holdIdx = null; st.lastShots = []; st.lastMsg = ''; this.render(); }, st.lastKind === 'scan' ? 2800 : 1400);
         }
         this.render();
+        this.fresh = false;
         if (st.phase === 'ended') {
           const w = App.players[st.winnerIdx];
           GameEngine.announceWinner(`${w.name} thắng!`, '<p>Đã đánh chìm cả 3 tàu của đối thủ.</p>', [w.id]);

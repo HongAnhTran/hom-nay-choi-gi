@@ -35,6 +35,9 @@ Tạo phòng, chọn trò, đọc luật rồi cả hai cùng bấm **Sẵn sàn
 | --- | --- |
 | Không muốn tạo tài khoản hay cài app chỉ để chơi vài ván | Vào phòng bằng link, dữ liệu ván chơi đi trực tiếp giữa hai máy |
 | Khóa màn hình hoặc chuyển sang Zalo là rớt mạng | Tự phát hiện mất kết nối, giữ chỗ 90 giây và nối lại đúng ván đang chơi |
+| Một người tự ý đổi trò khi ván đang hay | Đổi trò hoặc chơi lại giữa ván phải được người kia đồng ý |
+| Chủ phòng thoát là mất phòng | Người còn lại tự thành chủ phòng, mã và link mời giữ nguyên |
+| Bắn tàu chỉ đoán mò nên mau chán | Thêm hai chiêu dùng một lần: dò sóng để suy luận, bom lớn để đánh cược |
 | Bấm nhầm trên bàn cờ caro nhỏ | Chạm một lần để ngắm, chạm lần nữa mới đặt quân |
 | Ô ăn quan rải quá nhanh, không hiểu vì sao được điểm | Diễn lại từng viên sỏi trên cả hai máy |
 | Trò tìm số xếp theo ô thì quá dễ | Rải số tự do trên giấy, to nhỏ và nghiêng khác nhau, không đè lên nhau |
@@ -55,6 +58,7 @@ flowchart LR
 - **Che thông tin mật.** Trong Tiến lên và Bắn tàu, mỗi máy khách chỉ nhận bài hoặc tàu mà mình được phép thấy.
 - **Cùng một hạt giống ngẫu nhiên.** Bàn chơi được sinh từ một con số chung, nên hai máy tự vẽ ra cùng một bàn mà không phải gửi cả bàn qua mạng.
 - **Nối lại không mất ván.** Kiểm tra kết nối định kỳ, mỗi người có mã nhận diện riêng cho phòng, vào lại là nhận trạng thái mới nhất.
+- **Chuyển quyền chủ phòng.** Khi chủ phòng rời đi hoặc mất kết nối quá lâu, máy còn lại nhận lại đúng mã phòng. Chủ cũ quay lại sẽ tự vào như người chơi thứ hai.
 - **Hình vẽ bằng mã.** Quân cờ, bàn chơi và biểu tượng là SVG hoặc CSS; âm thanh tạo bằng Web Audio. Không có file ảnh hay nhạc nào phải tải khi chơi.
 - **Dễ tiếp cận.** Dùng được bằng bàn phím, có nhãn cho trình đọc màn hình và tôn trọng cài đặt giảm chuyển động.
 
@@ -72,7 +76,7 @@ Mở `http://localhost:8000`. Không cần cài gói hay build.
 
 ### Giới hạn hiện tại
 
-- Chủ phòng đóng hoặc tải lại trang thì phòng sẽ mất.
+- Chủ phòng thoát giữa ván thì phòng còn nhưng ván đó dừng lại.
 - Một số mạng chặn kết nối trực tiếp; khi đó dữ liệu có thể đi qua máy chủ chuyển tiếp của PeerJS, hoặc không kết nối được.
 - App dành cho người quen chơi với nhau, chưa chống được người cố tình can thiệp vào mã.
 
