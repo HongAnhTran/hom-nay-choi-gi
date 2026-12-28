@@ -14,11 +14,11 @@ Eight two-player games that run in a phone browser. One person creates a room an
 | --- | --- | --- |
 | **Caro XO** | Caro XO | Gomoku: five in a row wins. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. |
-| **Cờ vua** | Chess | Chess with full international rules and move hints. |
 | **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
-| **Bắn tàu** | Shoot the ships | Battleship: hide your ships and hunt for the other fleet. |
+| **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap two face-down cards. |
 | **Đoán mật mã** | Crack the code | Bulls and cows: deduce a secret four-digit code. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
+| **Cờ vua** | Chess | Chess with full international rules and move hints. |
 | **Tiến lên** | Moving forward | Vietnam's most popular card game: be first to play every card. |
 
 ![Screens of all eight games](docs/games.png)
@@ -37,7 +37,7 @@ Create a room, pick a game, read the rules, and both players tap **Sẵn sàng**
 | Locking the screen or switching apps drops the connection | Detects the loss, holds the seat for 90 seconds, and resumes the same match |
 | One player switches games mid-match | Switching or restarting needs the other player's consent |
 | The room dies when the host leaves | The remaining player becomes host, with the same code and link |
-| Battleship is mostly guessing | Two single-use moves: a sonar scan to reason with and a large bomb to gamble on |
+| Classic memory pairs rely on luck and waiting | A miss lets you swap two face-down cards in plain sight, so both players must keep watching |
 | Mis-taps on a small board | Gomoku uses one tap to aim and a second to place |
 | Ô ăn quan moves are hard to follow | Replays the sowing stone by stone on both devices |
 | A number grid is too easy to scan | Numbers are scattered freely, varied in size and angle, never overlapping |
@@ -55,7 +55,7 @@ flowchart LR
 
 - **No server of its own.** The whole app is one `index.html` on GitHub Pages. Devices connect over WebRTC through [PeerJS](https://peerjs.com/).
 - **Host-authoritative.** The guest sends actions only. The host validates them against the rules and returns the new state, which keeps both sides consistent.
-- **Hidden information stays hidden.** In tiến lên and battleship, the guest receives only the cards or ships they are allowed to see.
+- **Hidden information stays hidden.** In tiến lên and lật hình, the guest receives only the cards or pictures they are allowed to see.
 - **Seeded randomness.** Boards are generated from one shared number, so both devices draw the same board without sending it.
 - **Reconnection without losing the match.** A heartbeat spots dead connections, and a per-room identity token restores the player's seat and the latest state.
 - **Host migration.** When the host leaves or stays offline too long, the other device reclaims the same room code. A returning host rejoins as the second player.

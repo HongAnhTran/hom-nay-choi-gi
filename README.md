@@ -14,11 +14,11 @@
 | --- | --- |
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. |
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. |
-| **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 | **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
-| **Bắn tàu** | Giấu tàu của mình, dò tàu của đối thủ. |
+| **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo 2 thẻ úp. |
 | **Đoán mật mã** | Suy luận ra 4 chữ số từ các lần đoán. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
+| **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 | **Tiến lên** | Đánh hết bài trước là thắng, có chặt heo. |
 
 ![Màn hình của 8 trò chơi](docs/games.png)
@@ -37,7 +37,7 @@ Tạo phòng, chọn trò, đọc luật rồi cả hai cùng bấm **Sẵn sàn
 | Khóa màn hình hoặc chuyển sang Zalo là rớt mạng | Tự phát hiện mất kết nối, giữ chỗ 90 giây và nối lại đúng ván đang chơi |
 | Một người tự ý đổi trò khi ván đang hay | Đổi trò hoặc chơi lại giữa ván phải được người kia đồng ý |
 | Chủ phòng thoát là mất phòng | Người còn lại tự thành chủ phòng, mã và link mời giữ nguyên |
-| Bắn tàu chỉ đoán mò nên mau chán | Thêm hai chiêu dùng một lần: dò sóng để suy luận, bom lớn để đánh cược |
+| Lật hình kiểu cũ nhờ may và phải ngồi chờ | Lật trượt được tráo 2 thẻ úp trước mắt đối thủ, nên cả hai phải theo dõi suốt ván |
 | Bấm nhầm trên bàn cờ caro nhỏ | Chạm một lần để ngắm, chạm lần nữa mới đặt quân |
 | Ô ăn quan rải quá nhanh, không hiểu vì sao được điểm | Diễn lại từng viên sỏi trên cả hai máy |
 | Trò tìm số xếp theo ô thì quá dễ | Rải số tự do trên giấy, to nhỏ và nghiêng khác nhau, không đè lên nhau |
@@ -55,7 +55,7 @@ flowchart LR
 
 - **Không cần máy chủ riêng.** Toàn bộ app là một file `index.html` trên GitHub Pages. Hai máy kết nối bằng WebRTC qua [PeerJS](https://peerjs.com/).
 - **Chủ phòng là trọng tài.** Máy khách chỉ gửi hành động. Máy chủ phòng kiểm tra luật rồi gửi lại trạng thái mới, nên hai bên luôn khớp nhau.
-- **Che thông tin mật.** Trong Tiến lên và Bắn tàu, mỗi máy khách chỉ nhận bài hoặc tàu mà mình được phép thấy.
+- **Che thông tin mật.** Trong Tiến lên và Lật hình, máy khách chỉ nhận những lá bài hoặc hình mà mình được phép thấy.
 - **Cùng một hạt giống ngẫu nhiên.** Bàn chơi được sinh từ một con số chung, nên hai máy tự vẽ ra cùng một bàn mà không phải gửi cả bàn qua mạng.
 - **Nối lại không mất ván.** Kiểm tra kết nối định kỳ, mỗi người có mã nhận diện riêng cho phòng, vào lại là nhận trạng thái mới nhất.
 - **Chuyển quyền chủ phòng.** Khi chủ phòng rời đi hoặc mất kết nối quá lâu, máy còn lại nhận lại đúng mã phòng. Chủ cũ quay lại sẽ tự vào như người chơi thứ hai.
