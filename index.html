@@ -572,15 +572,15 @@
         }],
         mastermind: ['#fff', () => ['7', '0', '2', '9'].map((d, k) => `<rect x="${5 + k * 14}" y="15" width="12" height="19" rx="3" fill="#fdf0f4" stroke="#e6b5c5" stroke-width="1.2"/>` + T(11 + k * 14, 25, 13, d)
             + `<circle cx="${11 + k * 14}" cy="44" r="4" fill="${['#1d7d54', '#ffd166', '#fff', '#1d7d54'][k]}" stroke="${['#1d7d54', '#c79207', '#e6b5c5', '#1d7d54'][k]}" stroke-width="1.3"/>`).join('')],
-        mines: ['#e4b2c3', () => ['1F#', '12M', '.12'].map((row, r) => [...row].map((ch, c) => {
-          const x = 5 + c * 18.5, y = 5 + r * 18.5;
-          return `<rect x="${x}" y="${y}" width="17" height="17" rx="2.5" fill="${'#F'.includes(ch) ? '#f8dbe4' : '#fff'}"/>`
-            + (ch === 'F' ? `<g transform="translate(${x + 2.2} ${y + 2.2}) scale(.53)">${FLAG}</g>` : ch === 'M' ? `<g transform="translate(${x + 2} ${y + 2}) scale(.54)">${MINE}</g>`
-              : ch > '0' && ch < '9' ? T(x + 8.5, y + 9, 12, ch, ch === '1' ? '#3a66b5' : '#1d7d54') : '');
-        }).join('')).join('')],
+        mines: ['#fde3ec', () => [[8, 8, '1'], [33, 8, 'F'], [8, 33, 'M'], [33, 33, '2']].map(([x, y, k]) =>
+          `<rect x="${x}" y="${y}" width="23" height="23" rx="4" fill="${k === 'F' ? '#f3bccd' : '#fff'}" stroke="#e6b5c5" stroke-width="1.2"/>`
+            + (k === 'F' ? `<g transform="translate(${x + 2} ${y + 1.5}) scale(.82)">${FLAG}</g>` : k === 'M' ? `<g transform="translate(${x + 2} ${y + 2}) scale(.79)">${MINE}</g>`
+              : T(x + 11.5, y + 12, 16, k, k === '1' ? '#3a66b5' : '#1d7d54'))).join('')],
         chess: ['#fdf3f6', () => `<path d="M32 0h32v32H32zM0 32h32v32H0z" fill="#dfa3b7"/><g transform="translate(1 1) scale(.67)">${chessPiece('b', 'k')}</g><g transform="translate(33 32) scale(.67)">${chessPiece('w', 'n')}</g>`],
-        tienlen: ['#a34468', () => '<g transform="translate(7.5 7) scale(.77)">' + [['Q', '♣', 0, -17, 7], ['K', '♦', 1, 0, 20], ['2', '♥', 1, 17, 33]].map(([n, k, red, a, x]) =>
-          `<g transform="rotate(${a} ${x + 12} 60) translate(${x} 14)" fill="${red ? '#c8262c' : '#46192d'}"><rect width="24" height="36" rx="3.5" fill="#fff" stroke="#d9a9ba"/><text x="3.5" y="12.5" font-size="12" font-weight="700">${n}</text><text x="3" y="25" font-size="12">${k}\uFE0E</text></g>`).join('') + '</g>']
+        tienlen: ['#a34468', () => {
+          const card = (a, red, n, big) => `<g transform="rotate(${a} 32 62)" fill="${red ? '#c8262c' : '#46192d'}"><rect x="19.5" y="13" width="25" height="37" rx="4" fill="#fff" stroke="#d9a9ba" stroke-width="1.2"/><text x="${big ? 23 : 22.5}" y="${big ? 27 : 25}" font-size="${big ? 14 : 12}" font-weight="700">${n}</text>${big ? '<path d="M33.5 45c-9-6-8.5-12-4.5-12.5 2.5-.3 4 1.5 4.5 3 .5-1.5 2-3.3 4.5-3 4 .5 4.5 6.5-4.5 12.5z"/>' : ''}</g>`;
+          return card(-17, false, 'K') + card(17, false, '') + card(0, true, '2', true);
+        }]
       };
       const [bg, draw] = ART[id];
       return `<svg class="art" viewBox="0 0 64 64" style="background:${bg}" fill="none" aria-hidden="true">${draw()}</svg>`;
