@@ -1,0 +1,85 @@
+[Tiếng Việt](README.md) | **English**
+
+![Hôm nay chơi gì? Eight games for two](docs/cover.png)
+
+# Hôm nay chơi gì? ("What shall we play today?")
+
+Eight two-player games that run in a phone browser. One person creates a room and shares a link; the other taps it and plays. No install, no account, no ads.
+
+**[Play it →](https://honganhtran.github.io/hom-nay-choi-gi/)** The interface is in Vietnamese. On your own? Choose "Chơi chung trên máy này" (play on this device) to look around.
+
+## The games
+
+| Name in the app | Meaning | Game |
+| --- | --- | --- |
+| **Caro XO** | Caro XO | Gomoku: five in a row wins. |
+| **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. |
+| **Cờ vua** | Chess | Chess with full international rules and move hints. |
+| **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
+| **Bắn tàu** | Shoot the ships | Battleship: hide your ships and hunt for the other fleet. |
+| **Đoán mật mã** | Crack the code | Bulls and cows: deduce a secret four-digit code. |
+| **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
+| **Tiến lên** | Moving forward | Vietnam's most popular card game: be first to play every card. |
+
+![Screens of all eight games](docs/games.png)
+
+## Three steps to a match
+
+![Home, room, and the rules screen before a match](docs/flow.png)
+
+Create a room, pick a game, read the rules, and both players tap **Sẵn sàng** (Ready).
+
+## Problems and decisions
+
+| When two people play over their phones | What the app does |
+| --- | --- |
+| Nobody wants an account or an install for a few rounds | Join by link; match data travels directly between the two devices |
+| Locking the screen or switching apps drops the connection | Detects the loss, holds the seat for 90 seconds, and resumes the same match |
+| Mis-taps on a small board | Gomoku uses one tap to aim and a second to place |
+| Ô ăn quan moves are hard to follow | Replays the sowing stone by stone on both devices |
+| A number grid is too easy to scan | Numbers are scattered freely, varied in size and angle, never overlapping |
+| A hint button can make a match unfair | Off by default, and enabled for both players or neither |
+| Sharing one device reveals hands and ships | A cover screen appears when the device changes hands |
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Host device<br/>holds state, enforces rules"] <-->|"WebRTC: actions, state"| B["Second player"]
+  A -.->|"registers room code"| S["PeerJS<br/>only introduces the two devices"]
+  B -.->|"looks up room code"| S
+```
+
+- **No server of its own.** The whole app is one `index.html` on GitHub Pages. Devices connect over WebRTC through [PeerJS](https://peerjs.com/).
+- **Host-authoritative.** The guest sends actions only. The host validates them against the rules and returns the new state, which keeps both sides consistent.
+- **Hidden information stays hidden.** In tiến lên and battleship, the guest receives only the cards or ships they are allowed to see.
+- **Seeded randomness.** Boards are generated from one shared number, so both devices draw the same board without sending it.
+- **Reconnection without losing the match.** A heartbeat spots dead connections, and a per-room identity token restores the player's seat and the latest state.
+- **Drawn in code.** Pieces, boards and icons are SVG or CSS, and sounds come from Web Audio, so play needs no image or audio downloads.
+- **Accessible.** Keyboard operable, labelled for screen readers, and respects reduced-motion settings.
+
+**Stack:** HTML, CSS, vanilla JavaScript, WebRTC (PeerJS), chess.js, Web Audio, Wake Lock, Web Share.
+
+### Run locally
+
+```bash
+git clone https://github.com/HongAnhTran/hom-nay-choi-gi.git
+cd hom-nay-choi-gi
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. There is nothing to install or build.
+
+### Known limits
+
+- The room closes if the host closes or reloads the page.
+- Some networks block direct connections; traffic may then go through PeerJS relay servers, or fail to connect.
+- It is made for people who know each other and does not stop someone determined to tamper with the code.
+
+## Copyright
+
+© 2026 [HongAnhTran](https://github.com/HongAnhTran). All rights reserved.
+
+You are welcome to play the game and read the source. Please ask before copying, modifying, redistributing or using it commercially. See [LICENSE](LICENSE).
+
+Built with [PeerJS](https://github.com/peers/peerjs) (MIT), [chess.js](https://github.com/jhlywa/chess.js) (BSD 2-Clause) and the [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) typeface (SIL OFL), which belong to their respective authors.

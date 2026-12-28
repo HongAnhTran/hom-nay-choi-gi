@@ -1,0 +1,3287 @@
+<!DOCTYPE html>
+<!-- Hôm nay chơi gì? Copyright (c) 2026 HongAnhTran. All rights reserved. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hôm nay chơi gì?</title>
+  <meta name="description" content="8 trò cho hai người: cờ caro, cờ vua, ô ăn quan, bài tiến lên... Chơi ngay trên trình duyệt, không cần tài khoản." />
+  <meta property="og:title" content="Hôm nay chơi gì? Vào phòng với mình nhé" />
+  <meta property="og:description" content="8 trò chơi cho hai người. Bấm vào là chơi, không cần tài khoản." />
+  <meta name="author" content="HongAnhTran" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://honganhtran.github.io/hom-nay-choi-gi/" />
+  <meta property="og:image" content="https://honganhtran.github.io/hom-nay-choi-gi/docs/cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#fdf0f4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d02f69'/%3E%3Cpath d='M6 11l7 7M13 11l-7 7' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='17' r='4.5' fill='none' stroke='%23ffffff' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- PeerJS (kết nối P2P) và chess.js (luật cờ vua) -->
+  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+  <style>
+    /* ===== BẢNG MÀU: hồng phấn, mận chín, và cặp xanh - hồng cho hai người. Đổi màu cả ứng dụng tại đây ===== */
+    :root {
+      --bg: #fdf0f4;
+      --paper: #ffffff;
+      --ink: #46192d;
+      --ink-2: #855868;
+      --line: #f5d9e2;
+      --line-2: #e6b5c5;
+      --main: #d02f69;
+      --main-dark: #ac2153;
+      --main-soft: #fde3ec;
+      --mark: #ffd166;
+      --mark-soft: #fff2cf;
+      --red: #b3262e;
+      --green: #1d7d54;
+      --p0: #3a66b5; --p1: #d02f69; --p2: #1d7d54; --p3: #936000;
+      --oly: #f6d5df;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+      font: 400 16px/1.5 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain;
+    }
+    h1, h2, h3, p { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; touch-action: manipulation; background: none; border: 0; padding: 0; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink); }
+    svg { display: block; }
+    .ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* ===== NÚT ===== */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line-2);
+      background: var(--paper); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: center;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.main { background: var(--main); border-color: var(--main); color: #fff; }
+    .btn.danger { color: var(--red); }
+    .btn.danger.main { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn.sm { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+    .btn.on { background: var(--main-soft); border-color: var(--main); color: var(--main); }
+    .btn:disabled { background: #f6e6eb; border-color: #f6e6eb; color: #94707e; }
+    .wide { width: 100%; }
+    .row { display: flex; gap: 8px; }
+    .row > .grow { flex: 1; min-width: 0; }
+    @media (hover: hover) {
+      .btn:hover:not(:disabled) { border-color: var(--main); }
+      .btn.main:hover:not(:disabled) { background: var(--main-dark); }
+      .btn.danger.main:hover { background: #a9282d; }
+      .icon-btn:hover { background: var(--main-soft); }
+    }
+    .icon-btn { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--ink); flex: none; }
+
+    .field { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; font-weight: 500; }
+    .field::placeholder { color: #94707e; font-weight: 400; }
+    label.lb { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+
+    /* ===== THANH TRÊN ===== */
+    .bar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+    .bar-in { max-width: 1080px; margin: 0 auto; height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 2px; }
+    .bar-title { flex: 1; min-width: 0; padding-left: 8px; }
+    .bar-title b, .bar-title span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-title b { font-weight: 700; font-size: 17px; line-height: 1.3; }
+    .bar-title span { font-weight: 400; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
+
+    #net-banner { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 19; background: var(--mark); text-align: center; font-size: 14px; font-weight: 600; padding: 8px 16px; }
+
+    main { max-width: 1080px; margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+    .split { display: grid; gap: 24px; }
+    @media (min-width: 860px) {
+      .split { grid-template-columns: 372px minmax(0, 1fr); gap: 36px; align-items: start; padding-top: 16px; }
+      .split > .side { position: sticky; top: 88px; }
+    }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .stack { display: grid; gap: 14px; }
+    .muted { color: var(--ink-2); font-size: 14px; }
+
+    /* ===== TRANG CHỦ ===== */
+    #screen-landing { max-width: 340px; margin: 0 auto; min-height: calc(100dvh - 160px); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 32px; text-align: center; }
+    .xo { width: 160px; margin: 0 auto 18px; }
+    .home-title { font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+    .home-name { display: flex; align-items: center; border-bottom: 1.5px solid var(--line-2); text-align: left; }
+    .home-name label { color: var(--ink-2); font-size: 15px; }
+    .home-name input { flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; padding: 0 10px; font-weight: 600; font-size: 17px; outline-offset: -2px; border-radius: 6px; }
+    .home-act { display: grid; gap: 12px; }
+    .home-act .btn { min-height: 54px; font-size: 16px; }
+    .link { min-height: 44px; font-size: 15px; font-weight: 500; color: var(--main-dark); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 5px; }
+    body.home .bar { background: none; border-color: transparent; } body.home .bar-title b { visibility: hidden; }
+    .code-in { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; font-size: 24px; text-align: center; min-height: 60px; }
+    .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; margin-bottom: 12px; }
+    .sec-head h2 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+
+    /* ===== THẺ GAME ===== */
+    .games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 700px) { .games { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 860px) and (max-width: 999px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .game { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .game .art { width: 100%; height: auto; aspect-ratio: 160 / 88; border-bottom: 1px solid var(--line); }
+    .game b { display: block; padding: 9px 8px 10px; font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; }
+    .game.off { opacity: .55; }
+    .game:active { transform: translateY(1px); }
+    @media (hover: hover) { .game:hover { border-color: var(--main); } .game:hover b { color: var(--main); } }
+
+    /* ===== SẢNH PHÒNG ===== */
+    .room-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .person input::placeholder, .home-name input::placeholder { color: #94707e; font-weight: 400; }
+    .code { font-size: 30px; font-weight: 700; letter-spacing: .14em; line-height: 1.1; color: var(--main); }
+    .people { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; list-style: none; margin: 0; padding: 0; }
+    .person { display: flex; align-items: center; gap: 8px; min-height: 50px; min-width: 0; padding: 4px 12px; border-radius: 10px; background: var(--bg); }
+    @media (max-width: 350px) { .panel { padding: 10px; } .person { padding: 4px 8px; gap: 5px; } .person input, .person .nm { font-size: 14px; } }
+    .person.empty { background: none; border: 1.5px dashed var(--line-2); color: var(--ink-2); font-size: 14px; justify-content: center; }
+    .person input { width: 100%; min-width: 0; min-height: 42px; border: 0; background: none; font-weight: 600; padding: 0 4px; border-radius: 6px; }
+    .person b { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); flex: none; }
+    .person .nm { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ===== KHUNG VÁN CHƠI ===== */
+    #screen-game { max-width: 560px; margin: 0 auto; }
+    #game-stage { display: grid; gap: 12px; }
+    #game-stage > * { min-width: 0; }
+    #game-footer { margin-top: 14px; }
+    .seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .seat { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--paper); }
+    .seat i { width: 18px; height: 18px; display: grid; place-items: center; flex: none; color: var(--c); }
+    .seat i svg { width: 18px; height: 18px; }
+    .seat .nm { flex: 1; min-width: 0; line-height: 1.25; font-weight: 600; font-size: 14px; }
+    .seat .nm span, .seat .nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .seat .nm small { font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
+    .seat .val { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .seat.on { background: var(--c); border-color: var(--c); color: #fff; }
+    .seat.on i, .seat.on .nm small { color: #fff; }
+    .seat.dim { opacity: .55; }
+    .status { text-align: center; font-size: 15px; line-height: 1.4; min-height: 21px; }
+    .status b { font-weight: 700; }
+    .hintline { text-align: center; font-size: 14px; color: var(--ink-2); min-height: 21px; }
+
+    /* Luật chơi trước ván */
+    .intro { display: grid; gap: 12px; padding: 20px 18px; }
+    .kind { font-weight: 600; font-size: 17px; line-height: 1.4; }
+    .intro ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+    .opt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; font-weight: 600; font-size: 15px; }
+    .seg { display: flex; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+    .seg button { min-height: 42px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .seg button.on { background: var(--main); color: #fff; }
+    .go { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+    .go .btn { min-height: 52px; font-size: 16px; }
+
+    /* Tìm số */
+    .target { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 600; }
+    .target b { font-size: 36px; line-height: 1; font-weight: 700; color: var(--red); min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+    /* Số rải tự do trên tờ giấy, không theo hàng lối. Kích thước tính theo bề rộng giấy (360 đơn vị) */
+    .sheet { position: relative; aspect-ratio: 360 / 460; background: #fff; border: 1px solid var(--line-2); border-radius: 6px; margin: 0 -8px; container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    .num { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); display: grid; place-items: center; line-height: 1; border-radius: 50%; font-size: calc(var(--f) * 100cqw / 360); width: calc(var(--w) * 100cqw / 360); height: calc(var(--h) * 100cqw / 360); }
+    .num.got { color: #a98797; box-shadow: 0 0 0 calc(2 * 100cqw / 360) var(--c); }
+    .shake { animation: shake .28s; background: #ffe0b8 !important; }
+    @keyframes shake { 25% { translate: -4px; } 75% { translate: 4px; } }
+
+    /* Caro */
+    .caro { display: grid; grid-template-columns: repeat(15, 1fr); background: #fff; border: 1px solid var(--line-2); border-left: 2px solid #e98fae; margin: 0 -10px; user-select: none; }
+    .caro button { aspect-ratio: 1; border-right: 1px solid var(--oly); border-bottom: 1px solid var(--oly); min-width: 0; }
+    .caro svg { width: 100%; height: 100%; }
+    .caro .last { background: var(--main-soft); }
+    .caro .win { background: var(--mark); }
+    .caro .aim { background: var(--mark-soft); box-shadow: inset 0 0 0 2px var(--mark); }
+    .caro .aim svg { opacity: .55; }
+    .stroke { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+
+    /* Cờ vua */
+    .chess { display: grid; grid-template-columns: repeat(8, 1fr); border: 1px solid #c98aa0; border-radius: 6px; overflow: hidden; margin: 0 -8px; user-select: none; }
+    .sq { aspect-ratio: 1; position: relative; background: #fdf3f6; min-width: 0; }
+    .sq.dk { background: #dfa3b7; }
+    .sq.last { background: #fbe9a9; } .sq.dk.last { background: #dcc56c; }
+    .sq.sel { background: var(--mark) !important; }
+    .sq.chk { background: #ee8b8b !important; }
+    .sq svg { width: 100%; height: 100%; }
+    .sq em { position: absolute; font: 600 10px/1 inherit; font-size: 10px; line-height: 1; font-style: normal; color: #8a4660; pointer-events: none; }
+    .sq em.f { right: 3px; bottom: 3px; } .sq em.r { left: 3px; top: 3px; }
+    .sq.go::after { content: ''; position: absolute; inset: 35%; border-radius: 50%; background: #1d7d54; opacity: .8; }
+    .sq.hit::after { inset: 5%; background: none; border: 4px solid #1d7d54; }
+
+    /* Ô ăn quan: phấn trắng trên sân xi măng */
+    .oaq { display: grid; grid-template-columns: 17% 1fr 17%; background: #7b5468; padding: 12px 10px; border-radius: 12px; margin: 0 -8px; color: #fff; user-select: none; }
+    .oaq .mid { display: grid; grid-template-columns: repeat(5, 1fr); border: 2px solid #fdf3f6; }
+    .oaq .dan { position: relative; aspect-ratio: 1 / 1.25; border-left: 2px solid #fdf3f6; min-width: 0; }
+    .oaq .dan:nth-child(5n+1) { border-left: 0; }
+    .oaq .dan:nth-child(-n+5) { border-bottom: 2px solid #fdf3f6; }
+    .oaq .quan { position: relative; border: 2px solid #fdf3f6; }
+    .oaq .quan.l { border-right: 0; border-radius: 999px 0 0 999px; } .oaq .quan.r { border-left: 0; border-radius: 0 999px 999px 0; }
+    .oaq svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .oaq .n { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-weight: 700; font-size: 15px; line-height: 1; }
+    .oaq .quan .n { bottom: 15%; }
+    .oaq .can { background: #946a80; }
+    .oaq .sel { background: var(--mark); color: var(--ink); }
+    .oaq .at { background: #b993a6; }
+    .oaq .ate { background: var(--red); }
+
+    /* Bắn tàu */
+    .sea { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: #17425a; padding: 2px; border-radius: 8px; user-select: none; }
+    .sea > * { aspect-ratio: 1; background: #2b6a88; display: grid; place-items: center; color: #fff; min-width: 0; }
+    .sea .ship { background: #dbe5ec; color: #41586a; }
+    .sea .ship.sel { background: var(--mark); color: var(--ink); }
+    .sea .miss { background: #1f526c; }
+    .sea .miss::after { content: ''; width: 22%; height: 22%; border-radius: 50%; background: #9cc0d2; }
+    .sea .hit { background: #d9545a; }
+    .sea .hit::after { content: ''; width: 46%; height: 46%; background: #fff; clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
+    .sea .sunk { background: #8c1f26; }
+    .sea .just { box-shadow: inset 0 0 0 3px var(--mark); }
+    @media (hover: hover) { .sea button:not(:disabled):hover { filter: brightness(1.12); } }
+    .mini { width: 172px; margin: 0 auto; } .mini .sea { gap: 1px; }
+    .mini p { text-align: center; margin-bottom: 6px; }
+    .ships { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .pips { display: inline-flex; gap: 2px; } .pips i { width: 9px; height: 9px; border-radius: 2px; background: currentColor; }
+
+    /* Đoán mật mã */
+    .slots { display: flex; justify-content: center; gap: 10px; }
+    .slots b { width: 54px; height: 60px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 28px; font-weight: 700; }
+    .slots b.cur { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
+    .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .keys .btn { font-size: 20px; min-height: 50px; padding: 0; }
+    .guesses { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+    .guesses li { display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+    .guesses li:first-child { border-top: 0; }
+    .guesses b { font-size: 20px; letter-spacing: .2em; font-weight: 700; line-height: 1.3; }
+    .guesses .ab { flex: 1; text-align: right; }
+    .pegs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; flex: none; }
+    .pegs i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--line-2); }
+    .pegs .a { background: var(--green); border-color: var(--green); }
+    .pegs .b { background: var(--mark); border-color: #c79207; }
+
+    /* Dò mìn */
+    .mines { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; background: #e4b2c3; border: 2px solid #e4b2c3; border-radius: 8px; overflow: hidden; margin: 0 -8px; user-select: none; }
+    .mines > * { aspect-ratio: 1; display: grid; place-items: center; background: #ffffff; font-weight: 700; font-size: 18px; line-height: 1; min-width: 0; }
+    .mines button { background: #f8dbe4; box-shadow: inset 0 2px 0 #fdecf1; }
+    .mines svg { width: 66%; height: 66%; }
+    .mines .boom { background: #e58084; }
+    .mines .last { box-shadow: inset 0 0 0 2px var(--mark); }
+    @media (hover: hover) { .mines button:hover { background: #fce8ee; } }
+
+    /* Tiến lên */
+    .felt { background: #a34468; color: #fff; border-radius: 12px; min-height: 152px; padding: 14px 10px; display: grid; place-content: center; gap: 10px; text-align: center; }
+    .felt .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+    .card { position: relative; width: 48px; height: 70px; background: #fff; border: 1px solid #e3bccb; border-radius: 6px; color: #46192d; text-align: left; font-weight: 700; user-select: none; }
+    .card.red { color: #c8262c; }
+    .card span { position: absolute; left: 5px; top: 5px; font-size: 18px; line-height: 1; letter-spacing: -.04em; }
+    .card u { position: absolute; right: 5px; bottom: 5px; font-size: 25px; line-height: 1; text-decoration: none; font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', 'DejaVu Sans', sans-serif; font-weight: 400; }
+    .hand { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 4px; margin: 0 -8px; padding-top: 8px; }
+    .hand .card { width: 100%; height: 74px; transition: transform .1s; }
+    .hand .card.sel { transform: translateY(-9px); border: 2px solid var(--main); background: var(--mark-soft); }
+    @media (min-width: 600px) { .hand { gap: 14px 8px; margin: 0; } .hand .card { height: 88px; } .card span { font-size: 20px; } }
+
+    /* ===== HỘP THOẠI, MÀN CHE, THÔNG BÁO ===== */
+    dialog { border: 0; padding: 0; color: inherit; background: var(--paper); width: 100%; max-width: 460px; border-radius: 16px; max-height: 88dvh; overflow: auto; }
+    dialog::backdrop { background: rgb(70 25 45 / .45); }
+    dialog .in { padding: 20px; display: grid; gap: 14px; }
+    dialog h2 { font-size: 21px; font-weight: 700; line-height: 1.3; }
+    #modal-body { font-size: 15px; display: grid; gap: 10px; }
+    #modal-body ul:not(.rank) { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+    #modal-body .art { width: 100%; height: auto; border-radius: 8px; }
+    #modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    #modal-actions .btn { flex: 1 1 130px; }
+    @media (max-width: 560px) {
+      dialog { max-width: none; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+      dialog .in { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+      dialog[open] { animation: up .18s ease-out; }
+    }
+    @keyframes up { from { transform: translateY(40px); } }
+    .rank { list-style: none; margin: 0; padding: 0; }
+    .rank li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .rank li:first-child { border-top: 0; }
+    .rank span { font-weight: 600; }
+
+    #pass-shield { position: fixed; inset: 0; z-index: 40; background: var(--main); color: #fff; display: grid; place-content: center; justify-items: center; text-align: center; gap: 16px; padding: 24px; }
+    #pass-shield svg { width: 84px; height: 84px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    #pass-shield h2 { font-size: 26px; line-height: 1.3; font-weight: 700; }
+    #pass-shield p { max-width: 32ch; }
+    #pass-shield .btn { background: var(--mark); border-color: var(--mark); color: var(--ink); min-height: 54px; padding: 0 28px; margin-top: 8px; }
+    #toast-container { position: fixed; z-index: 60; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+    body.home #toast-container { bottom: auto; top: 64px; } /* tránh bị bàn phím điện thoại che */
+    .toast { background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; max-width: 420px; border-left: 5px solid var(--t, #e6b5c5); }
+    .toast.success { --t: #4fc08d; } .toast.warn { --t: var(--mark); } .toast.error { --t: #f0747a; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="bar"><div class="bar-in">
+    <button id="bar-back" class="icon-btn" onclick="App.goBack()" aria-label="Quay lại"></button>
+    <h1 class="bar-title"><b id="bar-name">Hôm nay chơi gì?</b><span id="bar-sub"></span></h1>
+    <button id="bar-rules" class="icon-btn" onclick="App.showRulesModal()" aria-label="Luật chơi" title="Luật chơi"></button>
+    <button id="bar-restart" class="icon-btn" onclick="App.requestRestartGame()" aria-label="Chơi lại từ đầu" title="Chơi lại từ đầu"></button>
+    <button id="btn-sound" class="icon-btn" onclick="SoundFX.toggle()"></button>
+  </div></header>
+
+  <p id="net-banner" role="status" hidden></p>
+  <main>
+    <!-- TRANG CHỦ -->
+    <section id="screen-landing">
+      <div>
+        <!-- X và O: quân caro của hai người, cũng là "ôm và hôn" -->
+        <svg class="xo" viewBox="0 0 174 84" aria-hidden="true" fill="none" stroke-width="15" stroke-linecap="round"><path d="M14 14l56 56M70 14L14 70" stroke="#3a66b5"/><circle cx="128" cy="42" r="30" stroke="#d02f69"/></svg>
+        <p id="home-title" class="home-title">Hôm nay chơi gì?</p>
+      </div>
+      <div class="home-name">
+        <label for="input-player-name">Mình là</label>
+        <input id="input-player-name" type="text" maxlength="14" placeholder="Nhập tên của bạn" autocomplete="nickname" />
+      </div>
+      <div class="home-act">
+        <button id="btn-create-room" class="btn main" onclick="App.createOnlineRoom()">Tạo phòng</button>
+        <button id="btn-join-room" class="btn" onclick="App.tapJoin()">Vào phòng</button>
+        <button id="btn-other-code" class="link" onclick="App.askCode()" hidden>Nhập mã phòng khác</button>
+        <button class="link" onclick="App.startLocalMode()">Chơi chung trên máy này</button>
+      </div>
+    </section>
+
+    <!-- SẢNH PHÒNG -->
+    <section id="screen-hub" class="split" hidden>
+      <div class="side panel stack">
+        <div id="hub-online" class="stack">
+          <div class="room-top"><div><p class="muted">Mã phòng</p><div id="hub-code" class="code"></div></div>
+            <button class="btn sm" onclick="App.copyRoomCode()" id="btn-copy-code"></button></div>
+          <button class="btn main" onclick="App.shareInvite()" id="btn-share"></button>
+        </div>
+        <ul id="hub-players-list" class="people"></ul>
+      </div>
+      <div>
+        <div id="hub-games-grid" class="games"></div>
+      </div>
+    </section>
+
+    <!-- VÁN CHƠI -->
+    <section id="screen-game" hidden>
+      <div id="game-stage"></div>
+      <div id="game-footer"></div>
+    </section>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title"><div class="in">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div id="modal-actions"></div>
+  </div></dialog>
+
+  <!-- Màn che khi chuyền máy -->
+  <div id="pass-shield" role="dialog" aria-modal="true" aria-labelledby="pass-shield-title" hidden>
+    <svg viewBox="0 0 48 48"><rect x="15" y="6" width="18" height="32" rx="3"/><path d="M22 33h4M6 18c-2 5-2 9 1 14M3 28l4 4 3-5M42 18c2 5 2 9-1 14M45 28l-4 4-3-5"/></svg>
+    <h2 id="pass-shield-title"></h2>
+    <p id="pass-shield-desc"></p>
+    <button id="pass-shield-btn" class="btn"></button>
+  </div>
+  <div id="toast-container" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ============================================================================
+     * 1. TIỆN ÍCH CỐT LÕI: SEEDED RANDOM (MULBERRY32), WEB AUDIO API, WAKE LOCK, TOAST
+     * ============================================================================ */
+
+    // Hàm Seeded PRNG Mulberry32 đồng bộ màn chơi 100% giữa các máy từ 1 con số seed
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Xáo trộn mảng Fisher-Yates dùng hàm rng truyền vào
+    function seededShuffle(array, rng) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Âm thanh Web Audio API (0 KB file ngoài)
+    const SoundFX = {
+      enabled: true,
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      toggle() {
+        this.enabled = !this.enabled;
+        App.store('tutaphub_sound', this.enabled ? 'on' : 'off');
+        this.paint();
+        if (this.enabled) this.play('tap');
+      },
+      paint() {
+        const b = $('btn-sound'), t = this.enabled ? 'Tắt âm thanh' : 'Bật âm thanh';
+        b.innerHTML = icon(this.enabled ? 'sound' : 'mute');
+        b.title = t;
+        b.setAttribute('aria-label', t);
+      },
+      tone(freq, duration = 0.08, type = 'sine', vol = 0.12, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      },
+      play(kind) {
+        if (!this.enabled) return;
+        if (kind === 'tap') {
+          this.tone(520, 0.06, 'sine', 0.1);
+        } else if (kind === 'turn') {
+          this.tone(440, 0.08, 'triangle', 0.12, 0);
+          this.tone(587, 0.1, 'triangle', 0.12, 0.07);
+        } else if (kind === 'score') {
+          this.tone(587, 0.08, 'sine', 0.14, 0);
+          this.tone(880, 0.14, 'sine', 0.15, 0.07);
+        } else if (kind === 'error') {
+          this.tone(220, 0.14, 'sawtooth', 0.1, 0);
+          this.tone(175, 0.18, 'sawtooth', 0.1, 0.1);
+        } else if (kind === 'boom') {
+          this.tone(130, 0.25, 'sawtooth', 0.18, 0);
+          this.tone(95, 0.3, 'square', 0.14, 0.08);
+        } else if (kind === 'win') {
+          [523, 659, 784, 1046].forEach((f, idx) => {
+            this.tone(f, 0.18, 'triangle', 0.15, idx * 0.1);
+          });
+        }
+      }
+    };
+
+    // Giữ màn hình điện thoại luôn sáng bằng Wake Lock API
+    const WakeLockManager = {
+      sentinel: null,
+      async request() {
+        try {
+          if ('wakeLock' in navigator && !this.sentinel) {
+            this.sentinel = await navigator.wakeLock.request('screen');
+            this.sentinel.addEventListener('release', () => { this.sentinel = null; });
+          }
+        } catch (e) {}
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { WakeLockManager.request(); App.checkAlive(); }
+    });
+
+    /* ============================================================================
+     * GIAO DIỆN DÙNG CHUNG: biểu tượng, hình minh họa, thanh người chơi
+     * ============================================================================ */
+    const $ = id => document.getElementById(id);
+    const PLAYER_COLORS = ['var(--p0)', 'var(--p1)', 'var(--p2)', 'var(--p3)'];
+    const colorOf = p => PLAYER_COLORS[(p ? p.colorIdx : 0) % 4];
+    const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const COARSE = window.matchMedia('(pointer: coarse)').matches;
+
+    const ICONS = {
+      back: '<path d="M15 5l-7 7 7 7"/>',
+      help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.100.9-1.1 1.7M12 16.8v.1"/>',
+      restart: '<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/>',
+      sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+      mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
+      share: '<path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7"/>',
+      copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
+      flag: '<path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6"/>',
+      rotate: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4.5h-4.5"/>',
+      check: '<path d="M5 12.5l5 5 9-11"/>',
+      left: '<path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/>',
+      right: '<path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/>'
+    };
+    const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+    const MARK_X = '<svg viewBox="0 0 20 20" class="stroke"><path d="M5 5l10 10M15 5L5 15"/></svg>';
+    const MARK_O = '<svg viewBox="0 0 20 20" class="stroke"><circle cx="10" cy="10" r="5.5"/></svg>';
+    const MINE = '<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke="#46192d" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="6" fill="#46192d"/><circle cx="10" cy="10" r="1.5" fill="#fff"/>';
+    const FLAG = '<path d="M7 21V4" stroke="#46192d" stroke-width="2.2" stroke-linecap="round"/><path d="M8 4h11l-3 4 3 4H8z" fill="#d02f69"/>';
+
+    // Quân cờ vua vẽ bằng SVG để mọi điện thoại hiển thị giống nhau
+    const CHESS_SHAPES = {
+      p: '<path d="M22.5 9a5 5 0 0 1 3 9c3 1.6 4.5 4.6 4.5 7.5 0 2-1 3.6-2.2 4.8 4 1.5 6.7 4.7 6.7 8.7h-24c0-4 2.7-7.2 6.7-8.7-1.2-1.2-2.2-2.8-2.2-4.8 0-2.9 1.5-5.9 4.5-7.5a5 5 0 0 1 3-9z"/>',
+      r: '<path d="M11 39h23v-4l-3-3V18l3-3V8h-5v3h-4V8h-5v3h-4V8h-5v7l3 3v14l-3 3z"/><path d="M14 18h17M14 32h17" class="d"/>',
+      n: '<path d="M13 39c0-8 8-11 8.5-17-2.5 2.5-4.5 3-6.5 3.5l-2 3c-1.500.5-4-1.5-4-3.5 2-4.5 3-10 8-13.5L17 7l5 3c8 .5 13 8 13 18v11z"/><circle cx="18" cy="16" r=".8" class="d"/>',
+      b: '<circle cx="22.5" cy="8.5" r="2.6"/><path d="M22.5 11c5 4 8 8 8 13 0 3-1.2 5-3 6.5l2 3.5c3 .5 5 2 5 5h-24c0-3 2-4.5 5-5l2-3.5c-1.8-1.5-3-3.5-3-6.5 0-5 3-9 8-13z"/><path d="M22.5 17.5v7M19 21h7M17.5 30.5h10" class="d"/>',
+      q: '<path d="M9 14l5 17-1.5 3.5c-1.5 1-2 2.5-2 4.5h24c0-2-.5-3.5-2-4.5L31 31l5-17-7 8-1-12-5.5 11L17 10l-1 12z"/><g><circle cx="9" cy="13" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="28" cy="9" r="2"/><circle cx="36" cy="13" r="2"/></g><path d="M14 31h17" class="d"/>',
+      k: '<path d="M22.5 5v8M19 8h7" class="x"/><path d="M22.5 13c2 0 3.5 2 3.5 4.5 4-3 10.5-1 10.5 5 0 4-3 6.5-5.5 9.5l1.5 2.5c1.5 1 2 2.5 2 4.5h-24c0-2 .5-3.5 2-4.5L14 32c-2.5-3-5.5-5.5-5.5-9.5 0-6 6.5-8 10.5-5 0-2.5 1.5-4.5 3.5-4.5z"/><path d="M14 32h17M22.5 20v8" class="d"/>'
+    };
+    function chessPiece(color, type) {
+      const w = color === 'w';
+      const shape = CHESS_SHAPES[type]
+        .replace(/class="d"/g, `fill="none" stroke="${w ? '#46192d' : '#f9dfe8'}"`)
+        .replace(/class="x"/g, 'fill="none" stroke="#46192d" stroke-width="2.6"');
+      return `<g fill="${w ? '#fff' : '#5b2640'}" stroke="#46192d" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shape}</g>`;
+    }
+
+    // Vị trí sỏi rải tự nhiên trong ô (góc vàng)
+    function pebbles(n, cx, cy, spread, r) {
+      let s = '';
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4, d = spread * Math.sqrt(i);
+        s += `<ellipse cx="${(cx + Math.cos(a) * d).toFixed(1)}" cy="${(cy + Math.sin(a) * d).toFixed(1)}" rx="${r}" ry="${r * 0.8}" transform="rotate(${i * 47 % 180} ${(cx + Math.cos(a) * d).toFixed(1)} ${(cy + Math.sin(a) * d).toFixed(1)})" fill="${['#e9e2d2', '#cfd8da', '#ddc9ac'][i % 3]}" stroke="#4e2f3f" stroke-width=".8"/>`;
+      }
+      return s;
+    }
+
+    // Hình minh họa thu nhỏ của từng bàn chơi
+    function gameArt(id) {
+      let s = '', bg = '#fff';
+      if (id === 'find100') {
+        [[22,26,7,17,-12],[52,20,34,12,8],[84,30,18,20,-5],[118,22,41,13,14],[142,38,2,18,-9],[18,62,29,14,10],[44,50,50,16,-14],[70,68,13,15,6],[104,64,1,26,0],[134,72,36,14,-8]].forEach(([x, y, n, f, r]) => {
+          s += `<text x="${x}" y="${y}" font-size="${f}" transform="rotate(${r} ${x} ${y})" text-anchor="middle" dominant-baseline="central" fill="#46192d" font-weight="600">${n}</text>`;
+        });
+        s += '<ellipse cx="104" cy="63" rx="18" ry="17" fill="none" stroke="#d02f69" stroke-width="2.5"/>';
+      } else if (id === 'caro') {
+        for (let x = 8; x < 160; x += 16) s += `<path d="M${x} 0V88" stroke="#f6d5df"/>`;
+        for (let y = 12; y < 88; y += 16) s += `<path d="M0 ${y}H160" stroke="#f6d5df"/>`;
+        [[3,3],[4,2],[5,1],[6,2],[2,4]].forEach(([c, r]) => { const x = 16 * c, y = 4 + 16 * r; s += `<path d="M${x - 4.5} ${y - 4.5}l9 9m0-9l-9 9" stroke="#3a66b5" stroke-width="2.6" stroke-linecap="round"/>`; });
+        [[4,3],[5,3],[5,2],[6,4]].forEach(([c, r]) => { s += `<circle cx="${16 * c}" cy="${4 + 16 * r}" r="5" fill="none" stroke="#d02f69" stroke-width="2.6"/>`; });
+      } else if (id === 'chess') {
+        bg = '#fdf3f6';
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) if ((r + c) % 2) s += `<rect x="${c * 32}" y="${r * 32 - 4}" width="32" height="32" fill="#dfa3b7"/>`;
+        [['b','k',3,0],['b','p',2,0],['w','n',1,1],['w','q',3,2],['b','r',0,0],['w','p',2,2]].forEach(([k, t, c, r]) => { s += `<g transform="translate(${c * 32 + 1.5} ${r * 32 - 3}) scale(.65)">${chessPiece(k, t)}</g>`; });
+      } else if (id === 'oanquan') {
+        bg = '#7b5468';
+        s = '<path d="M36 18h88a26 26 0 0 1 0 52H36a26 26 0 0 1 0-52zM36 18v52M124 18v52M36 44h88M53.6 18v52M71.2 18v52M88.8 18v52M106.4 18v52" fill="none" stroke="#fdf3f6" stroke-width="1.8"/>';
+        [5, 0, 3, 5, 6].forEach((n, i) => { s += pebbles(n, 44.8 + i * 17.6, 31, 2.8, 2.2); });
+        [4, 5, 1, 0, 5].forEach((n, i) => { s += pebbles(n, 44.8 + i * 17.6, 57, 2.8, 2.2); });
+        s += '<ellipse cx="24" cy="44" rx="6.5" ry="8.5" fill="#ffcf4a" stroke="#4e2f3f"/><ellipse cx="136" cy="44" rx="6.5" ry="8.5" fill="#ffcf4a" stroke="#4e2f3f"/>';
+      } else if (id === 'battleship') {
+        bg = '#17425a';
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
+          const k = r + ',' + c, ship = ['1,1', '1,2', '1,3', '1,4', '2,5', '3,5'].includes(k), hit = ['1,2', '1,3'].includes(k);
+          s += `<rect x="${3 + c * 22}" y="${1 + r * 22}" width="20" height="20" fill="${hit ? '#d9545a' : ship ? '#dbe5ec' : '#2b6a88'}"/>`;
+          if (hit) s += `<path d="M${9 + c * 22} ${7 + r * 22}l8 8m0-8l-8 8" stroke="#fff" stroke-width="3"/>`;
+          if (['0,5', '3,2', '2,0'].includes(k)) s += `<circle cx="${13 + c * 22}" cy="${11 + r * 22}" r="2.5" fill="#9cc0d2"/>`;
+        }
+      } else if (id === 'mastermind') {
+        [['7', 0], ['0', 1], ['2', 2], ['9', 0]].forEach(([d, k], i) => {
+          const x = 17 + i * 32.5;
+          s += `<rect x="${x}" y="16" width="28" height="34" rx="5" fill="#fff" stroke="#e6b5c5" stroke-width="1.5"/><text x="${x + 14}" y="34" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" fill="#46192d">${d}</text><circle cx="${x + 14}" cy="65" r="5.5" fill="${['#1d7d54', '#ffcf4a', '#fff'][k]}" stroke="${['#1d7d54', '#c79207', '#e6b5c5'][k]}" stroke-width="1.5"/>`;
+        });
+      } else if (id === 'mines') {
+        bg = '#e4b2c3';
+        const g = ['11#2###', '..12#F#', '.114M3#', '.1#F###'];
+        g.forEach((row, r) => [...row].forEach((ch, c) => {
+          const x = 3 + c * 22, y = 1 + r * 22, closed = '#F'.includes(ch);
+          s += `<rect x="${x}" y="${y}" width="20" height="20" fill="${closed ? '#f8dbe4' : ch === 'M' ? '#e58084' : '#ffffff'}"/>`;
+          if (ch === 'F') s += `<g transform="translate(${x + 3} ${y + 3}) scale(.6)">${FLAG}</g>`;
+          else if (ch === 'M') s += `<g transform="translate(${x + 2.5} ${y + 2.5}) scale(.62)">${MINE}</g>`;
+          else if (ch > '0' && ch < '9') s += `<text x="${x + 10}" y="${y + 10.5}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${['', '#3a66b5', '#1d7d54', '#d02f69', '#6b3f98'][+ch]}">${ch}</text>`;
+        }));
+      } else if (id === 'tienlen') {
+        bg = '#a34468';
+        [['10', '♠', 0, -24], ['J', '♦', 1, -8], ['Q', '♣', 0, 8], ['2', '♥', 1, 24]].forEach(([n, k, red, a]) => {
+          s += `<g transform="rotate(${a} 80 128) translate(59 16)" fill="${red ? '#c8262c' : '#46192d'}"><rect width="42" height="60" rx="4" fill="#fff" stroke="#d9a9ba"/><text x="5" y="15" font-size="14" font-weight="700">${n}</text><text x="5" y="29" font-size="13">${k}\uFE0E</text></g>`;
+        });
+      }
+      return `<svg class="art" viewBox="0 0 160 88" preserveAspectRatio="xMidYMid slice" style="background:${bg}" aria-hidden="true">${s}</svg>`;
+    }
+
+    const UI = {
+      wasMine: false,
+      isMe(p) { return !!p && App.mode === 'online' && p.id === App.myId; },
+      // Câu báo lượt dùng chung cho mọi trò
+      turnText(p, verb = '') {
+        return this.isMe(p) ? `<b>Đến lượt bạn${verb}</b>` : `Đến lượt <b>${escapeHtml(p.name)}</b>${verb}`;
+      },
+      // Rung và phát tiếng khi lượt vừa chuyển về máy này
+      noteTurn(mine) {
+        if (App.mode === 'online' && mine && !this.wasMine) {
+          SoundFX.play('turn');
+          if (navigator.vibrate) navigator.vibrate(40);
+        }
+        this.wasMine = mine;
+      },
+      seats(list) {
+        return `<div class="seats">${list.map(s => `
+          <div class="seat ${s.on ? 'on' : ''} ${s.dim ? 'dim' : ''}" style="--c:${colorOf(s.p)}">
+            <i>${s.mark || '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="currentColor"/></svg>'}</i>
+            <div class="nm"><span>${escapeHtml(s.p.name)}${this.isMe(s.p) ? ' (bạn)' : ''}</span>${s.sub ? `<small>${s.sub}</small>` : ''}</div>
+            ${s.val !== undefined ? `<span class="val" ${s.id ? `id="${s.id}"` : ''}>${s.val}</span>` : ''}
+          </div>`).join('')}</div>`;
+      },
+      // Vẽ lại khung chơi nhưng giữ vị trí bàn phím (focus)
+      stage(html) {
+        const st = $('game-stage');
+        const all = 'button';
+        const i = st.contains(document.activeElement) ? [...st.querySelectorAll(all)].indexOf(document.activeElement) : -1;
+        st.innerHTML = html;
+        if (i >= 0) { const b = st.querySelectorAll(all)[i]; if (b) b.focus({ preventScroll: true }); }
+      },
+      rank(rows) {
+        return `<ul class="rank">${rows.map(([p, v]) => `<li><span>${escapeHtml(p.name)}${this.isMe(p) ? ' (bạn)' : ''}</span>${v}</li>`).join('')}</ul>`;
+      }
+    };
+
+    function showToast(msg, type = 'info') {
+      const box = $('toast-container');
+      while (box.children.length > 1) box.firstChild.remove();
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // Copy văn bản an toàn trong mọi môi trường (kể cả iframe)
+    function copyTextSafe(text, label = 'Đã sao chép!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(label, 'success');
+      } catch (e) {
+        showToast('Chưa chép được, bạn chép tay nhé: ' + text, 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    const GAMES_CATALOG = [
+      { id: 'caro', title: 'Caro XO', kind: 'Nối 5 quân liền nhau trước là thắng.', minP: 2, maxP: 2,
+        rules: `<p>Hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>
+          <p>Trên điện thoại: chạm một ô để ngắm, chạm lần nữa để đặt quân.</p>` },
+      { id: 'find100', title: 'Săn số', kind: 'Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng.', minP: 2, maxP: 2,
+        rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến hết.</p><p>${online
+          ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
+          : 'Mỗi người lần lượt tìm một số. Đồng hồ chỉ chạy khi đến lượt bạn, ai tìm nhanh hơn thì thắng.'}</p>` },
+      { id: 'chess', title: 'Cờ vua', kind: 'Luật quốc tế, có gợi ý ô đi được.', minP: 2, maxP: 2,
+        rules: `<p>Chạm vào quân của bạn, các ô đi được sẽ hiện chấm xanh. Chạm ô đó để đi.</p>
+          <ul><li>Có nhập thành và bắt tốt qua đường.</li><li>Tốt đi tới hàng cuối tự phong Hậu.</li><li>Vua bị chiếu sẽ có nền đỏ.</li></ul>` },
+      { id: 'oanquan', title: 'Ô ăn quan', kind: 'Trò dân gian rải sỏi, tính trước để ăn được nhiều.', minP: 2, maxP: 2,
+        rules: `<p>Mỗi viên dân tính 1 điểm, mỗi quan tính 10 điểm. Đến lượt, chọn một ô dân bên mình rồi chọn hướng rải.</p>
+          <ul><li>Rải hết mà ô kế tiếp có dân: bốc lên rải tiếp.</li>
+          <li>Ô kế tiếp trống, ô sau đó có sỏi: ăn hết ô sau. Cứ cách một ô trống thì được ăn tiếp.</li>
+          <li>Gặp ô quan hoặc hai ô trống liền nhau: mất lượt.</li>
+          <li>Cả 5 ô bên mình trống: tự lấy 5 điểm của mình rải lại mỗi ô 1 viên.</li></ul>
+          <p>Hết hai quan là hết ván. Dân còn bên nào thuộc về bên đó, ai nhiều điểm hơn thì thắng.</p>` },
+      { id: 'battleship', title: 'Bắn tàu', kind: 'Giấu tàu của mình, dò tàu của đối thủ.', minP: 2, maxP: 2,
+        rules: `<p>Mỗi người giấu 3 tàu dài 4, 3 và 2 ô trên biển 7×7.</p>
+          <ul><li><b>Xếp tàu:</b> chọn một tàu rồi chạm ô muốn đặt. Chạm lại vào tàu đang chọn để xoay.</li>
+          <li><b>Bắn:</b> chạm một ô trên biển đối thủ. Trúng thì được bắn tiếp, trượt thì đổi lượt.</li></ul>
+          <p>Ai đánh chìm cả 3 tàu trước thì thắng.</p>` },
+      { id: 'mastermind', title: 'Đoán mật mã', kind: 'Suy luận ra 4 chữ số từ các lần đoán.', minP: 2, maxP: 2,
+        rules: `<p>Mật mã gồm <b>4 chữ số khác nhau</b>. Sau mỗi lần đoán bạn được biết:</p>
+          <ul><li><b>Đúng chỗ</b> (chấm xanh): số chữ số đúng cả vị trí.</li>
+          <li><b>Sai chỗ</b> (chấm vàng): số chữ số có trong mật mã nhưng nằm ở vị trí khác.</li></ul>
+          <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai ra đủ 4 số trước thì thắng.</p>` },
+      { id: 'mines', title: 'Dò mìn', kind: 'Hai người thay nhau mở ô, lấy điểm và né mìn.', minP: 2, maxP: 2,
+        rules: `<p>Thay nhau mở từng ô trên bản đồ 9×9 có 15 quả mìn. Con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh.</p>
+          <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
+          <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
+          <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
+      { id: 'tienlen', title: 'Tiến lên', kind: 'Đánh hết bài trước là thắng, có chặt heo.', minP: 2, maxP: 2,
+        rules: `<p>Lá nhỏ nhất là 3♠︎, lớn nhất là 2♥︎. Thứ tự chất: ♠︎ ♣︎ ♦︎ ♥︎.</p>
+          <ul><li><b>Đánh được:</b> lá lẻ, đôi, ba lá cùng số, sảnh từ 3 lá (không có 2), 3 hoặc 4 đôi thông, tứ quý.</li>
+          <li><b>3 đôi thông</b> chặt 1 heo.</li><li><b>Tứ quý</b> chặt 1 heo, đôi heo, 3 đôi thông.</li>
+          <li><b>4 đôi thông</b> chặt 1 heo, đôi heo, 3 đôi thông, tứ quý.</li></ul>
+          <p>Đối thủ bỏ lượt thì bạn được ra bài tự do.</p>` }
+    ];
+
+    // Lựa chọn trước ván (hiện dưới phần luật). Giá trị đầu tiên là mặc định
+    const GAME_OPTIONS = {
+      find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
+      tienlen: { key: 'hints', label: 'Nút gợi ý cho cả hai', choices: [[false, 'Tắt'], [true, 'Bật']] }
+    };
+
+    const PEER_PREFIX = 'tutaphub-vn-';
+    const RECONNECT_MS = 90000; // giữ chỗ cho người rớt mạng trong 90 giây
+
+    const App = {
+      mode: null,          // 'online' | 'local'
+      isHost: false,
+      roomCode: '',
+      peer: null,
+      hostConn: null,      // Máy khách: kết nối tới chủ phòng
+      clientConns: {},     // Chủ phòng: { peerId: DataConnection }
+      myId: '',
+      myName: '',
+      members: [],         // Mọi người trong phòng: [{ id, name, colorIdx, isHost }]
+      players: [],         // Những người ở trong ván hiện tại
+      playingId: null,     // Trò phòng đang chơi (để báo cho người ngồi chờ)
+      wins: {},            // Số ván thắng trong phòng
+      currentGameId: null,
+      currentSeed: 123456,
+      matchDone: true,
+      tokens: {},          // Chủ phòng: { mã nhận diện: id thành viên }
+      awayTimers: {},
+      lastSync: {},        // Chủ phòng: gói đồng bộ gần nhất của từng người
+      reconnecting: false,
+      intro: null,         // Đang đọc luật, chờ sẵn sàng
+      gameOpts: {},        // Lựa chọn gần nhất của từng trò
+      token: '',
+
+      init() {
+        $('bar-back').innerHTML = icon('back');
+        $('bar-rules').innerHTML = icon('help');
+        $('bar-restart').innerHTML = icon('restart');
+        $('btn-share').innerHTML = icon('share') + 'Gửi link mời';
+        $('btn-copy-code').innerHTML = icon('copy') + 'Chép mã';
+        SoundFX.enabled = this.store('tutaphub_sound') !== 'off';
+        SoundFX.paint();
+
+        const inputName = $('input-player-name');
+        inputName.value = this.store('tutaphub_name') || '';
+        inputName.addEventListener('change', () => this.store('tutaphub_name', inputName.value.trim()));
+
+
+        const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+        if (room.length === 5) this.showInvite(room);
+
+        $('modal').addEventListener('click', e => { if (e.target === $('modal')) this.closeModal(); });
+        window.addEventListener('popstate', () => {
+          if (!this.mode) return;
+          history.pushState({ hub: 1 }, '');
+          this.goBack();
+        });
+        window.addEventListener('beforeunload', e => { if (this.mode === 'online') e.preventDefault(); });
+        this.switchScreen('landing');
+      },
+
+      // Đọc/ghi bộ nhớ trình duyệt, bỏ qua nếu bị chặn
+      store(key, val) {
+        try {
+          if (val === undefined) return localStorage.getItem(key);
+          localStorage.setItem(key, val);
+        } catch (e) { return null; }
+      },
+
+      // Người bấm link mời: chỉ còn một nút chính là vào đúng phòng đó
+      showInvite(code) {
+        this.inviteCode = code;
+        const b = $('btn-join-room');
+        b.dataset.label = b.textContent = `Vào phòng ${code}`;
+        b.classList.add('main');
+        $('btn-create-room').hidden = true;
+        $('btn-other-code').hidden = false;
+        $('home-title').textContent = 'Có người đang chờ bạn vào chơi';
+      },
+
+      clearInvite() {
+        if (!this.inviteCode) return;
+        this.inviteCode = null;
+        const b = $('btn-join-room');
+        b.dataset.label = b.textContent = 'Vào phòng';
+        b.classList.remove('main');
+        $('btn-create-room').hidden = false;
+        $('btn-other-code').hidden = true;
+        $('home-title').textContent = 'Hôm nay chơi gì?';
+      },
+
+      tapJoin() {
+        if (this.inviteCode) this.joinOnlineRoom(this.inviteCode);
+        else this.askCode();
+      },
+
+      askCode() {
+        SoundFX.play('tap');
+        if (!this.requirePlayerName()) return;
+        const go = () => { const v = $('input-room-code').value; if (this.joinOnlineRoom(v)) this.closeModal(); };
+        this.openModal('Vào phòng', `<label for="input-room-code">Nhập mã 5 ký tự người kia gửi cho bạn</label>
+          <input id="input-room-code" class="field code-in" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false">`, [
+          { label: 'Đóng', cls: '', onClick: () => this.closeModal() },
+          { label: 'Vào phòng', cls: 'main', onClick: go }
+        ]);
+        $('input-room-code').onkeydown = e => { if (e.key === 'Enter') go(); };
+        $('input-room-code').focus();
+      },
+
+      // Chơi online cần có tên để người kia nhận ra; chưa nhập thì nhắc và đưa con trỏ vào ô tên
+      requirePlayerName() {
+        const el = $('input-player-name');
+        const name = el.value.trim().slice(0, 14);
+        if (!name) {
+          this.closeModal();
+          el.focus();
+          showToast('Nhập tên của bạn trước nhé.', 'warn');
+          return '';
+        }
+        el.value = name;
+        this.store('tutaphub_name', name);
+        return name;
+      },
+
+      generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      },
+
+      gameCard(g, onclick, off = false) {
+        return `<button class="game ${off ? 'off' : ''}" onclick="${onclick}">${gameArt(g.id)}<b>${g.title}</b></button>`;
+      },
+
+      switchScreen(name) {
+        ['landing', 'hub', 'game'].forEach(s => { $('screen-' + s).hidden = s !== name; });
+        const inGame = name === 'game';
+        document.body.classList.toggle('home', name === 'landing');
+        $('bar-back').hidden = name === 'landing';
+        $('bar-rules').hidden = !inGame || !!this.intro;
+        $('bar-restart').hidden = !inGame || !this.isHost || !!this.intro;
+        const meta = GAMES_CATALOG.find(g => g.id === this.currentGameId);
+        $('bar-name').textContent = inGame && meta ? meta.title : 'Hôm nay chơi gì?';
+        $('bar-sub').textContent = name === 'landing' ? '' : this.mode === 'local' ? 'Chơi chung một máy' : `Phòng ${this.roomCode}`;
+        if (name !== 'landing' && !(history.state && history.state.hub)) {
+          try { history.pushState({ hub: 1 }, ''); } catch (e) {}
+        }
+        window.scrollTo(0, 0);
+      },
+
+      goBack() {
+        SoundFX.play('tap');
+        if (this.currentGameId && (this.isHost || this.matchDone)) return this.requestBackToHub();
+        this.confirmBackToLanding();
+      },
+
+      /* -------------------- CHƠI CHUNG 1 MÁY -------------------- */
+      startLocalMode() {
+        SoundFX.play('tap');
+        WakeLockManager.request();
+        this.cleanupPeer();
+        this.mode = 'local';
+        this.isHost = true;
+        this.wins = {};
+        this.gameOpts = {};
+        this.myName = $('input-player-name').value.trim().slice(0, 14) || 'Người 1';
+        this.myId = 'local-p1';
+        const p2 = this.store('tutaphub_p2') || 'Người 2';
+        this.members = [
+          { id: 'local-p1', name: this.myName, colorIdx: 0, isHost: true },
+          { id: 'local-p2', name: p2, colorIdx: 1, isHost: false }
+        ];
+        this.players = this.members.slice();
+        this.currentGameId = null;
+        this.renderHub();
+        this.switchScreen('hub');
+      },
+
+      renameLocal(idx, el) {
+        const name = el.value.trim().slice(0, 14);
+        el.value = name;
+        this.members[idx].name = name || 'Người ' + (idx + 1); // để trống thì trong ván ghi Người 1, Người 2
+        this.store(idx === 0 ? 'tutaphub_name' : 'tutaphub_p2', name);
+        if (idx === 0) $('input-player-name').value = name;
+      },
+
+      /* -------------------- CHỦ PHÒNG -------------------- */
+      busy(id, text) {
+        const b = $(id);
+        if (!b.dataset.label) b.dataset.label = b.textContent;
+        b.disabled = !!text;
+        b.textContent = text || b.dataset.label;
+      },
+
+      createOnlineRoom() {
+        SoundFX.play('tap');
+        const name = this.requirePlayerName();
+        if (!name) return;
+        WakeLockManager.request();
+        if (typeof Peer === 'undefined') {
+          showToast('Chưa tải được phần kết nối. Kiểm tra mạng rồi tải lại trang.', 'error');
+          return;
+        }
+        this.cleanupPeer();
+        this.myName = name;
+        this.roomCode = this.generateRoomCode();
+        this.isHost = true;
+        this.wins = {};
+        this.busy('btn-create-room', 'Đang tạo phòng...');
+
+        const peer = this.peer = new Peer(PEER_PREFIX + this.roomCode, { debug: 1 });
+        let opened = false;
+        peer.on('open', id => {
+          if (opened || this.peer !== peer) return; // mở lại sau khi mất máy chủ: giữ nguyên phòng
+          opened = true;
+          this.busy('btn-create-room');
+          this.mode = 'online';
+          this.myId = id;
+          this.members = [{ id, name: this.myName, colorIdx: 0, isHost: true }];
+          this.players = this.members.slice();
+          this.currentGameId = this.playingId = null;
+          this.renderHub();
+          this.switchScreen('hub');
+        });
+        peer.on('connection', conn => this.setupHostIncomingConnection(conn));
+        // Mất máy chủ mã phòng: tự nối lại để người mới vẫn vào được
+        peer.on('disconnected', () => {
+          setTimeout(() => { if (this.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} } }, 1500);
+        });
+        peer.on('error', err => {
+          if (this.peer !== peer) return;
+          this.busy('btn-create-room');
+          if (err.type === 'unavailable-id' && !opened) return this.createOnlineRoom();
+          if (!opened) {
+            showToast('Không tạo được phòng. Kiểm tra mạng rồi thử lại.', 'error');
+            this.cleanupPeer();
+          }
+        });
+      },
+
+      setupHostIncomingConnection(conn) {
+        // conn.mid: mã thành viên cố định, giữ nguyên khi người đó nối lại bằng kết nối mới
+        conn.on('data', msg => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'PING') conn.send({ type: 'PONG' });
+          else if (msg.type === 'JOIN_REQ') this.acceptJoin(conn, msg);
+          else if (!conn.mid || this.clientConns[conn.mid] !== conn) return;
+          else if (msg.type === 'LEAVE') this.removeMember(conn.mid);
+          else if (msg.type === 'READY') this.markReady(conn.mid);
+          else if (msg.type === 'PICK') { if (!this.currentGameId) this.hostSelectGame(msg.gameId); }
+          else if (msg.type === 'AGAIN') { if (this.currentGameId && !this.intro && this.matchDone) this.requestRestartGame(); }
+          else if (msg.type === 'HUB') { if (this.currentGameId && this.matchDone) this.backToHub(); }
+          else if (msg.type === 'GAME_ACTION' && GameEngine.active && this.players.some(p => p.id === conn.mid)) {
+            GameEngine.handleActionFromPlayer(conn.mid, msg.payload);
+          }
+        });
+        const lost = () => { if (conn.mid && this.clientConns[conn.mid] === conn) this.memberLost(conn.mid); };
+        conn.on('close', lost);
+        conn.on('error', lost);
+      },
+
+      acceptJoin(conn, msg) {
+        const token = String(msg.token || conn.peer);
+        const back = this.members.find(p => p.id === this.tokens[token]);
+        if (back) { // người cũ quay lại
+          const old = this.clientConns[back.id];
+          conn.mid = back.id;
+          this.clientConns[back.id] = conn;
+          if (old && old !== conn) { try { old.close(); } catch (e) {} }
+          clearTimeout(this.awayTimers[back.id]);
+          if (back.away) showToast(`${back.name} đã nối lại.`, 'success');
+          back.away = false;
+          conn.send({ type: 'WELCOME', id: back.id });
+          if (this.currentGameId && this.players.some(p => p.id === back.id)) {
+            conn.send(this.startPacket(back.id));
+            const last = this.lastSync[back.id];
+            if (last) conn.send({ type: 'GAME_SYNC', payload: { ...last, ...(last.frames ? { frames: [] } : {}) } });
+          } else {
+            conn.send({ type: 'BACK_TO_HUB' });
+          }
+          this.broadcastRoomState();
+          return;
+        }
+        if (this.members.length >= 2) {
+          conn.send({ type: 'JOIN_REJECT', reason: 'Phòng này đã đủ 2 người.' });
+          setTimeout(() => conn.close(), 400);
+          return;
+        }
+        const used = this.members.map(p => p.colorIdx);
+        let colorIdx = 0;
+        while (used.includes(colorIdx)) colorIdx++;
+        const name = String(msg.name || 'Bạn mới').slice(0, 14);
+        conn.mid = conn.peer;
+        this.tokens[token] = conn.mid;
+        this.clientConns[conn.mid] = conn;
+        this.members.push({ id: conn.mid, name, colorIdx, isHost: false, away: false });
+        conn.send({ type: 'WELCOME', id: conn.mid });
+        SoundFX.play('turn');
+        showToast(`${name} đã vào phòng.`, 'success');
+        this.broadcastRoomState();
+      },
+
+      // Rớt mạng: giữ chỗ một lúc để người đó tự nối lại
+      memberLost(id) {
+        const p = this.members.find(m => m.id === id);
+        if (!p || p.away) return;
+        p.away = true;
+        clearTimeout(this.awayTimers[id]);
+        this.awayTimers[id] = setTimeout(() => this.removeMember(id), RECONNECT_MS);
+        this.broadcastRoomState();
+      },
+
+      removeMember(id) {
+        const p = this.members.find(m => m.id === id);
+        if (!p) return;
+        clearTimeout(this.awayTimers[id]);
+        const conn = this.clientConns[id];
+        this.members = this.members.filter(m => m.id !== id);
+        delete this.clientConns[id];
+        if (conn) { try { conn.close(); } catch (e) {} }
+        if (this.currentGameId && this.players.some(m => m.id === id)) {
+          this.backToHub(`${p.name} đã rời phòng nên ván dừng lại.`);
+        } else {
+          showToast(`${p.name} đã rời phòng.`, 'warn');
+          this.broadcastRoomState();
+        }
+      },
+
+      renderBanner() {
+        const away = this.members.filter(p => p.away && p.id !== this.myId).map(p => p.name);
+        const text = this.reconnecting ? 'Mất kết nối, đang tự nối lại...' : away.length ? `${away.join(', ')} bị mất kết nối, đang chờ nối lại...` : '';
+        $('net-banner').textContent = text;
+        $('net-banner').hidden = !text;
+      },
+
+      broadcastRoomState() {
+        this.playingId = this.currentGameId;
+        this.renderHub();
+        this.broadcast({ type: 'ROOM_STATE', roomCode: this.roomCode, members: this.members, playingId: this.playingId, wins: this.wins });
+      },
+
+      broadcast(packet) {
+        if (packet.type === 'GAME_SYNC') this.players.forEach(p => { this.lastSync[p.id] = packet.payload; });
+        Object.values(this.clientConns).forEach(c => { if (c && c.open) c.send(packet); });
+      },
+
+      sendToPeer(peerId, packet) {
+        if (peerId === this.myId) return this.handleIncomingPacketFromHost(packet);
+        if (packet.type === 'GAME_SYNC') this.lastSync[peerId] = packet.payload;
+        const c = this.clientConns[peerId];
+        if (c && c.open) c.send(packet);
+      },
+
+      startPacket(peerId) {
+        const { gameId, seed } = this.lastStart;
+        const { initData } = this.lastStart;
+        const intro = !this.lastStart.intro ? null
+          : this.intro ? { options: this.intro.options, ready: this.intro.ready } : { options: this.gameOpts[gameId] || {}, ready: {} };
+        return {
+          type: 'START_GAME', gameId, seed, players: this.players, intro,
+          initData: gameId === 'tienlen' ? GameEngine.filterTienLenInitForPeer(initData, peerId) : initData
+        };
+      },
+
+      /* -------------------- VÀO PHÒNG -------------------- */
+      joinOnlineRoom(input) {
+        SoundFX.play('tap');
+        const name = this.requirePlayerName();
+        if (!name) return false;
+        WakeLockManager.request();
+        if (typeof Peer === 'undefined') {
+          showToast('Chưa tải được phần kết nối. Kiểm tra mạng rồi tải lại trang.', 'error');
+          return;
+        }
+        const code = String(input).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length !== 5) {
+          if ($('input-room-code')) $('input-room-code').focus();
+          showToast('Mã phòng gồm 5 ký tự.', 'warn');
+          return false;
+        }
+        this.cleanupPeer();
+        this.myName = name;
+        this.roomCode = code;
+        this.isHost = false;
+        // Mã nhận diện của lần vào phòng này: tải lại trang vẫn về đúng chỗ cũ
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem('tutaphub_seat')); } catch (e) {}
+        this.token = saved && saved.code === code ? saved.token : Math.random().toString(36).slice(2) + Date.now().toString(36);
+        try { sessionStorage.setItem('tutaphub_seat', JSON.stringify({ code, token: this.token })); } catch (e) {}
+        this.busy('btn-join-room', 'Đang vào...');
+        let retried = false;
+        const onResult = ok => {
+          // Kết nối P2P đôi khi hụt lần đầu: tự thử thêm một lần
+          if (ok === 'timeout' && !retried) { retried = true; return this.connectToHost(onResult); }
+          this.busy('btn-join-room');
+          if (ok === true) return;
+          this.cleanupPeer();
+          showToast(ok === 'peer-unavailable' ? `Không có phòng ${code}. Kiểm tra lại mã với chủ phòng.`
+            : ok === 'timeout' ? 'Phòng không trả lời. Kiểm tra lại mã, hoặc cả hai cùng dùng một wifi rồi thử lại.'
+            : 'Không kết nối được. Kiểm tra mạng rồi thử lại.', 'error');
+        };
+        this.connectToHost(onResult);
+        return true;
+      },
+
+      // Mở một kết nối mới tới chủ phòng. done(true) khi được nhận vào phòng, ngược lại done(lý do)
+      connectToHost(done) {
+        const oldPeer = this.peer;
+        this.hostConn = null;
+        if (oldPeer) { try { oldPeer.destroy(); } catch (e) {} }
+        const peer = this.peer = new Peer({ debug: 0 });
+        let settled = false;
+        const finish = r => {
+          if (settled || this.peer !== peer) return;
+          settled = true;
+          clearTimeout(timer);
+          done(r);
+        };
+        const timer = setTimeout(() => finish('timeout'), 12000);
+        peer.on('error', err => finish(err.type));
+        peer.on('open', () => {
+          if (this.hostConn || this.peer !== peer) return;
+          const conn = this.hostConn = peer.connect(PEER_PREFIX + this.roomCode, { reliable: true });
+          conn.on('open', () => conn.send({ type: 'JOIN_REQ', name: this.myName, token: this.token }));
+          conn.on('data', packet => {
+            if (this.hostConn !== conn) return;
+            this.lastHeard = Date.now();
+            if (packet && packet.type === 'WELCOME') {
+              this.myId = packet.id;
+              this.mode = 'online';
+              finish(true);
+              this.startHeartbeat();
+            } else if (packet && packet.type === 'JOIN_REJECT') {
+              finish(true); // có trả lời, thông báo lý do ở dưới
+              this.handleIncomingPacketFromHost(packet);
+            } else {
+              this.handleIncomingPacketFromHost(packet);
+            }
+          });
+          conn.on('close', () => { if (this.hostConn === conn && settled) this.startReconnect(); });
+        });
+      },
+
+      startHeartbeat() {
+        clearInterval(this.beat);
+        this.lastHeard = Date.now();
+        this.beat = setInterval(() => this.checkAlive(), 4000);
+      },
+
+      checkAlive() {
+        if (this.mode !== 'online' || this.isHost || this.reconnecting) return;
+        const now = Date.now();
+        // Trang vừa ngủ dậy (khóa máy, chuyển ứng dụng): cho thêm một nhịp để nhận trả lời
+        if (now - (this.lastBeat || now) > 9000) this.lastHeard = now - 7000;
+        this.lastBeat = now;
+        if (now - this.lastHeard > 13000) return this.startReconnect();
+        if (this.hostConn && this.hostConn.open) this.hostConn.send({ type: 'PING' });
+      },
+
+      startReconnect() {
+        if (this.reconnecting || this.mode !== 'online' || this.isHost) return;
+        this.reconnecting = true;
+        clearInterval(this.beat);
+        this.renderBanner();
+        const until = Date.now() + RECONNECT_MS;
+        const attempt = () => {
+          if (!this.reconnecting) return;
+          this.connectToHost(ok => {
+            if (!this.reconnecting) return;
+            if (ok === true) {
+              this.reconnecting = false;
+              this.renderBanner();
+              showToast('Đã nối lại.', 'success');
+            } else if (Date.now() < until) {
+              this.retryTimer = setTimeout(attempt, 2000);
+            } else {
+              const code = this.roomCode;
+              this.leaveRoom(true);
+              this.showInvite(code);
+              showToast('Mất kết nối với chủ phòng. Bấm Vào phòng để thử lại.', 'warn');
+            }
+          });
+        };
+        attempt();
+      },
+
+      handleIncomingPacketFromHost(packet) {
+        if (!packet || typeof packet !== 'object') return;
+        if (packet.type === 'JOIN_REJECT') {
+          this.leaveRoom();
+          showToast(packet.reason || 'Không vào được phòng.', 'error');
+        } else if (packet.type === 'ROOM_STATE') {
+          this.members = packet.members || [];
+          this.roomCode = packet.roomCode || this.roomCode;
+          this.playingId = packet.playingId;
+          this.wins = packet.wins || {};
+          this.renderHub();
+          if (!this.currentGameId && $('screen-hub').hidden) this.switchScreen('hub');
+        } else if (packet.type === 'ROOM_CLOSED') {
+          this.leaveRoom();
+          showToast('Chủ phòng đã đóng phòng.', 'warn');
+        } else if (packet.type === 'START_GAME') {
+          // Nối lại vào đúng ván đang mở: giữ nguyên bàn, chỉ nhận trạng thái mới
+          if (GameEngine.active && this.currentGameId === packet.gameId && this.currentSeed === packet.seed) return;
+          this.players = packet.players;
+          this.currentGameId = packet.gameId;
+          this.currentSeed = packet.seed;
+          if (packet.intro) this.showIntro(packet.gameId, packet.seed, packet.initData, packet.intro);
+          else GameEngine.launch(packet.gameId, packet.seed, packet.initData);
+        } else if (packet.type === 'BACK_TO_HUB') {
+          const wasIn = !!this.currentGameId;
+          if (!wasIn && !$('screen-hub').hidden) return;
+          this.endMatchView();
+          if (wasIn) showToast(packet.reason || 'Đã về phòng, chọn trò khác nhé.', 'info');
+        } else if (packet.type === 'INTRO') {
+          if (this.intro) { this.intro.options = packet.options; this.intro.ready = packet.ready; this.renderIntro(); }
+        } else if (packet.type === 'GO') {
+          if (this.intro) this.beginMatch(packet.options);
+        } else if (packet.type === 'GAME_SYNC') {
+          if (GameEngine.active) GameEngine.onSyncFromHost(packet.payload);
+        }
+      },
+
+      // Gửi hành động tới chủ phòng (chủ phòng hoặc 1 máy thì xử lý trực tiếp)
+      sendGameAction(payload, explicitActorId = null) {
+        const actorId = explicitActorId || this.myId;
+        if (this.mode === 'local' || this.isHost) {
+          if (GameEngine.active) GameEngine.handleActionFromPlayer(actorId, payload);
+        } else if (this.hostConn && this.hostConn.open) {
+          this.hostConn.send({ type: 'GAME_ACTION', payload });
+        } else {
+          showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
+        }
+      },
+
+      cleanupPeer() {
+        const { hostConn, clientConns, peer } = this;
+        // Gỡ trước khi đóng để sự kiện 'close' không bị hiểu nhầm là mất kết nối
+        this.hostConn = null; this.clientConns = {}; this.peer = null; this.members = [];
+        this.reconnecting = false;
+        clearInterval(this.beat);
+        clearTimeout(this.retryTimer);
+        Object.values(this.awayTimers).forEach(clearTimeout);
+        this.awayTimers = {}; this.tokens = {}; this.lastSync = {};
+        this.renderBanner();
+        const say = (c, type) => { try { if (c && c.open) c.send({ type }); } catch (e) {} };
+        say(hostConn, 'LEAVE');
+        Object.values(clientConns).forEach(c => say(c, 'ROOM_CLOSED'));
+        // Chờ một nhịp cho lời báo rời phòng kịp gửi đi
+        if (peer) setTimeout(() => { try { peer.destroy(); } catch (e) {} }, 300);
+      },
+
+      leaveRoom(keepSeat = false) {
+        this.mode = null;
+        this.cleanupPeer();
+        this.clearInvite();
+        if (keepSeat !== true) { try { sessionStorage.removeItem('tutaphub_seat'); } catch (e) {} }
+        this.currentGameId = this.playingId = null;
+        GameEngine.stop();
+        this.closeModal();
+        if (location.search.includes('room=')) {
+          try { history.replaceState({}, '', location.pathname); } catch (e) {}
+        }
+        this.switchScreen('landing');
+      },
+
+      confirmBackToLanding() {
+        if (!this.mode) return;
+        const text = this.mode === 'local' ? 'Bạn sẽ về màn hình đầu.'
+          : this.isHost ? 'Bạn là chủ phòng nên phòng sẽ đóng lại.'
+          : this.currentGameId ? 'Ván đang chơi sẽ dừng lại.' : 'Bạn vẫn vào lại được bằng mã phòng.';
+        this.openModal('Rời phòng?', `<p>${text}</p>`, [
+          { label: 'Ở lại', cls: '', onClick: () => this.closeModal() },
+          { label: 'Rời phòng', cls: 'danger main', onClick: () => this.leaveRoom() }
+        ]);
+      },
+
+      /* -------------------- SẢNH PHÒNG -------------------- */
+      renderHub() {
+        const local = this.mode === 'local';
+        const n = this.members.length;
+        $('hub-online').hidden = local;
+        if (!local) $('hub-code').textContent = this.roomCode;
+        this.renderBanner();
+        const people = this.members.map((p, i) => `<li class="person" style="--c:${colorOf(p)}"><span class="dot"></span>${local
+          ? `<input maxlength="14" placeholder="Nhập tên" value="${p.name === 'Người ' + (i + 1) ? '' : escapeHtml(p.name)}" aria-label="Tên người chơi ${i + 1}" onchange="App.renameLocal(${i}, this)">`
+          : `<span class="nm">${escapeHtml(p.name)}</span>`}<b title="Số ván thắng">${this.wins[p.id] || 0}</b></li>`);
+        if (n < 2) people.push('<li class="person empty">Đang chờ...</li>');
+        $('hub-players-list').innerHTML = people.join('');
+        const alone = n < 2;
+        $('btn-share').hidden = !alone; // đủ hai người thì không cần mời nữa
+        $('hub-games-grid').innerHTML = GAMES_CATALOG.map(g => this.gameCard(g, `App.pickGame('${g.id}')`, alone)).join('');
+      },
+
+      copyRoomCode() {
+        SoundFX.play('tap');
+        copyTextSafe(this.roomCode, `Đã chép mã ${this.roomCode}`);
+      },
+
+      // Điện thoại: mở bảng chia sẻ (Zalo, Messenger...). Máy tính: chép link
+      async shareInvite() {
+        SoundFX.play('tap');
+        const url = location.href.split(/[?#]/)[0] + '?room=' + this.roomCode;
+        if (navigator.share && COARSE) {
+          try { await navigator.share({ title: 'Hôm nay chơi gì?', text: `Vào phòng ${this.roomCode} chơi cùng mình nhé!`, url }); return; }
+          catch (e) { if (e.name === 'AbortError') return; }
+        }
+        copyTextSafe(url, 'Đã chép link mời, dán vào tin nhắn là xong');
+      },
+
+      // Cả hai người đều chọn được trò; máy khách nhờ chủ phòng mở
+      pickGame(id) {
+        if (this.members.length < 2) return showToast('Chờ người chơi cùng vào phòng đã nhé.');
+        if (this.isHost) return this.hostSelectGame(id);
+        SoundFX.play('tap');
+        this.ask({ type: 'PICK', gameId: id });
+      },
+
+      ask(packet) {
+        if (this.hostConn && this.hostConn.open && !this.reconnecting) this.hostConn.send(packet);
+        else showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
+      },
+
+      hostSelectGame(gameId) {
+        if (!this.isHost) return;
+        const meta = GAMES_CATALOG.find(g => g.id === gameId);
+        if (!meta || this.members.length < meta.minP) return;
+        SoundFX.play('tap');
+        this.players = this.members.slice();
+        this.startNewMatch(gameId, this.gameOpts[gameId] || {}, true);
+      },
+
+      // withIntro: hiện luật và chờ sẵn sàng trước; chơi lại cùng trò thì vào thẳng
+      startNewMatch(gameId, customInit = {}, withIntro = false) {
+        const seed = Math.floor(100000 + Math.random() * 899999999);
+        this.currentGameId = gameId;
+        this.currentSeed = seed;
+        const initData = GameEngine.prepareHostInitData(gameId, seed, customInit);
+        if (this.mode === 'online') {
+          this.lastStart = { gameId, seed, initData, intro: withIntro };
+          this.lastSync = {};
+          this.players.forEach(p => { if (p.id !== this.myId) this.sendToPeer(p.id, this.startPacket(p.id)); });
+          this.broadcastRoomState();
+        }
+        if (withIntro) this.showIntro(gameId, seed, initData);
+        else GameEngine.launch(gameId, seed, initData);
+      },
+
+      /* -------------------- TRƯỚC VÁN: LUẬT CHƠI & SẴN SÀNG -------------------- */
+      showIntro(gameId, seed, initData, state = {}) {
+        GameEngine.stop();
+        this.closeModal();
+        this.intro = { gameId, seed, initData, options: state.options || this.gameOpts[gameId] || {}, ready: state.ready || {} };
+        this.switchScreen('game');
+        this.renderIntro();
+      },
+
+      renderIntro() {
+        const it = this.intro;
+        const g = GAMES_CATALOG.find(x => x.id === it.gameId);
+        const online = this.mode === 'online';
+        const opt = GAME_OPTIONS[g.id];
+        const cur = opt && (it.options[opt.key] ?? opt.choices[0][0]);
+        const options = !opt ? '' : `<div class="opt"><span>${opt.label}</span><div class="seg">${opt.choices.map(([v, t]) =>
+          `<button class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}" ${this.isHost ? '' : 'disabled'} onclick="App.setOption('${opt.key}', ${JSON.stringify(v)})">${t}</button>`).join('')}</div></div>`;
+        const other = this.players.find(p => p.id !== this.myId);
+        const iAmReady = online && it.ready[this.myId];
+        const label = !online ? 'Bắt đầu' : iAmReady ? `Chờ ${escapeHtml(other.name)} sẵn sàng...` : 'Sẵn sàng';
+        const note = online && !iAmReady && it.ready[other.id] ? `<p class="hintline">${escapeHtml(other.name)} đã sẵn sàng</p>` : '';
+        UI.stage(`<div class="panel intro"><p class="kind">${g.kind}</p>${typeof g.rules === 'function' ? g.rules(online) : g.rules}${options}</div>
+          <div class="go">${note}<button class="btn main wide" ${iAmReady ? 'disabled' : ''} onclick="App.setReady()">${label}</button></div>`);
+      },
+
+      setOption(key, value) {
+        if (!this.isHost || !this.intro) return;
+        SoundFX.play('tap');
+        const it = this.intro;
+        it.options = this.gameOpts[it.gameId] = { ...it.options, [key]: value };
+        it.ready = {}; // đổi lựa chọn thì cả hai xác nhận lại
+        this.syncIntro();
+      },
+
+      syncIntro() {
+        const { options, ready } = this.intro;
+        this.broadcast({ type: 'INTRO', options, ready });
+        this.renderIntro();
+      },
+
+      setReady() {
+        if (!this.intro) return;
+        SoundFX.play('tap');
+        if (this.mode === 'local') return this.beginMatch(this.intro.options);
+        if (this.isHost) this.markReady(this.myId);
+        else this.ask({ type: 'READY' });
+      },
+
+      markReady(id) {
+        const it = this.intro;
+        if (!it) return;
+        it.ready[id] = true;
+        if (!this.players.every(p => it.ready[p.id])) return this.syncIntro();
+        this.lastStart = { ...this.lastStart, intro: false, initData: { ...it.initData, ...it.options } };
+        this.broadcast({ type: 'GO', options: it.options });
+        this.beginMatch(it.options);
+      },
+
+      beginMatch(options) {
+        const { gameId, seed, initData } = this.intro;
+        SoundFX.play('turn');
+        GameEngine.launch(gameId, seed, { ...initData, ...options });
+      },
+
+      // Hỏi lại nếu ván đang dở, để không lỡ tay mất ván
+      ifSure(title, label, fn) {
+        if (this.matchDone) return fn();
+        this.openModal(title, '<p>Ván đang chơi sẽ bị bỏ.</p>', [
+          { label: 'Chơi tiếp', cls: '', onClick: () => this.closeModal() },
+          { label, cls: 'main', onClick: () => { this.closeModal(); fn(); } }
+        ]);
+      },
+
+      requestRestartGame() {
+        if (!this.currentGameId || this.intro) return;
+        SoundFX.play('tap');
+        if (!this.isHost) return this.ask({ type: 'AGAIN' });
+        this.ifSure('Chơi lại từ đầu?', 'Chơi lại', () => {
+          const meta = GAMES_CATALOG.find(g => g.id === this.currentGameId);
+          this.players = this.members.slice();
+          this.startNewMatch(meta.id, (GameEngine.active && GameEngine.active.options) || {});
+        });
+      },
+
+      requestBackToHub() {
+        if (!this.isHost) return this.ask({ type: 'HUB' });
+        this.ifSure('Đổi trò khác?', 'Đổi trò', () => this.backToHub());
+      },
+
+      endMatchView() {
+        this.currentGameId = this.playingId = null;
+        GameEngine.stop();
+        this.closeModal();
+        this.renderHub();
+        this.switchScreen('hub');
+      },
+
+      backToHub(reason = '') {
+        this.endMatchView();
+        if (reason) showToast(reason, 'warn');
+        if (this.mode === 'online') {
+          this.broadcast({ type: 'BACK_TO_HUB', reason });
+          this.broadcastRoomState();
+        }
+      },
+
+      /* -------------------- HỘP THOẠI & MÀN CHE -------------------- */
+      openModal(title, htmlBody, actions = null) {
+        $('modal-title').textContent = title;
+        $('modal-body').innerHTML = htmlBody;
+        const box = $('modal-actions');
+        box.innerHTML = '';
+        (actions || [{ label: 'Đã hiểu', cls: 'main', onClick: () => this.closeModal() }]).forEach(a => {
+          const b = document.createElement('button');
+          b.className = 'btn ' + a.cls;
+          b.textContent = a.label;
+          b.onclick = a.onClick;
+          box.appendChild(b);
+        });
+        if (!$('modal').open) $('modal').showModal();
+        $('modal').scrollTop = 0;
+      },
+
+      closeModal() { if ($('modal').open) $('modal').close(); },
+
+      showRulesModal() {
+        SoundFX.play('tap');
+        const meta = GAMES_CATALOG.find(g => g.id === this.currentGameId);
+        if (meta) this.openModal(meta.title, `<p class="kind">${meta.kind}</p>` + (typeof meta.rules === 'function' ? meta.rules(this.mode === 'online') : meta.rules));
+      },
+
+      showPassShield(name, subtitle, onReveal) {
+        $('pass-shield-title').textContent = `Đưa máy cho ${name}`;
+        $('pass-shield-desc').textContent = subtitle || 'Người còn lại đừng nhìn màn hình nhé.';
+        const btn = $('pass-shield-btn');
+        btn.textContent = `Tôi là ${name}, mở ra`;
+        btn.onclick = () => {
+          SoundFX.play('tap');
+          $('pass-shield').hidden = true;
+          if (onReveal) onReveal();
+        };
+        $('pass-shield').hidden = false;
+        btn.focus({ preventScroll: true });
+      }
+    };
+
+    /* ============================================================================
+     * 4. GAME ENGINE ĐIỀU PHỐI 8 TRÒ CHƠI
+     * ============================================================================ */
+
+    const GameEngine = {
+      // Dọn ván cũ: hủy hẹn giờ, màn che, nút cuối ván
+      stop() {
+        if (this.active && this.active.cleanup) this.active.cleanup();
+        clearTimeout(this.winTimer);
+        this.active = null;
+        App.intro = null;
+        App.matchDone = true;
+        $('pass-shield').hidden = true;
+        $('game-stage').innerHTML = '';
+        $('game-footer').innerHTML = '';
+      },
+      active: null,
+      modules: {},
+
+      prepareHostInitData(gameId, seed, customInit = {}) {
+        const mod = this.modules[gameId];
+        if (mod && mod.prepareHostInitData) {
+          return mod.prepareHostInitData(seed, customInit);
+        }
+        return customInit;
+      },
+
+      filterTienLenInitForPeer(fullInit, peerId) {
+        return {
+          handsCount: fullInit.handsCount,
+          myHand: fullInit.allHands[peerId] || [],
+          turnIdx: fullInit.turnIdx,
+          starterCardText: fullInit.starterCardText,
+          firstMoveMustIncludeSmallest: fullInit.firstMoveMustIncludeSmallest,
+          smallestCode: fullInit.smallestCode,
+          hints: fullInit.hints
+        };
+      },
+
+      launch(gameId, seed, initData = {}) {
+        const mod = this.modules[gameId];
+        if (!mod) return;
+        this.stop();
+        App.closeModal();
+        App.matchDone = false;
+        UI.wasMine = false;
+        App.switchScreen('game');
+        this.active = mod;
+        mod.init($('game-stage'), seed, initData);
+      },
+
+      handleActionFromPlayer(actorId, payload) {
+        if (this.active && this.active.onHostAction) {
+          this.active.onHostAction(actorId, payload);
+        }
+      },
+
+      onSyncFromHost(payload) {
+        if (this.active && this.active.onClientSync) {
+          this.active.onClientSync(payload);
+        }
+      },
+
+
+      announceWinner(title, detailHtml, winnerIds = []) {
+        if (App.matchDone) return;
+        App.matchDone = true;
+        winnerIds.forEach(id => { App.wins[id] = (App.wins[id] || 0) + 1; });
+        SoundFX.play('win');
+        $('game-footer').innerHTML = `<div class="row"><button class="btn grow" onclick="App.requestBackToHub()">Đổi trò</button><button class="btn main grow" onclick="App.requestRestartGame()">Chơi ván mới</button></div>`;
+        // Chờ một nhịp để mọi người kịp nhìn nước cuối
+        this.winTimer = setTimeout(() => {
+          const actions = [{ label: 'Xem lại bàn', cls: '', onClick: () => App.closeModal() }];
+          actions.push({ label: 'Chơi ván mới', cls: 'main', onClick: () => { App.closeModal(); App.requestRestartGame(); } });
+          App.openModal(title, detailHtml, actions);
+        }, 900);
+      }
+    };
+
+    /* ============================================================================
+     * GAME 1: TÌM SỐ 1 - 100 (2 NGƯỜI | QUAN SÁT NHANH)
+     * ============================================================================ */
+    GameEngine.modules.find100 = {
+      options: { maxNum: 50 },
+      state: null,
+
+      prepareHostInitData(seed, customInit) {
+        return { maxNum: customInit.maxNum || 50 };
+      },
+
+      turn: 0,
+      timer: null,
+
+      init(stage, seed, initData) {
+        const maxNum = initData.maxNum || 50;
+        this.options = { maxNum };
+        const rng = mulberry32(seed);
+        const board = this.scatter(maxNum, rng);
+        const scores = {};
+        App.players.forEach(p => { scores[p.id] = 0; });
+        this.state = { maxNum, board, target: 1, owners: {}, scores, finished: false };
+        this.turn = 0;
+        this.times = App.players.map(() => 0);
+        if (App.mode === 'local') this.startClock();
+        this.render();
+      },
+
+      cleanup() { clearInterval(this.timer); this.timer = null; },
+
+      // Rải số ngẫu nhiên trên giấy 360×460: to nhỏ, nghiêng ngả, đậm nhạt khác nhau, không đè lên nhau.
+      // Hai máy cùng seed nên ra đúng một tờ giấy.
+      scatter(maxNum, rng) {
+        const W = 360, H = 460;
+        const [small, big] = maxNum === 50 ? [15, 38] : [13, 26];
+        const inks = ['#46192d', '#3a66b5', '#7a4a96', '#b04a34', '#2d6b57'];
+        for (let shrink = 1; ; shrink *= 0.94) {
+          const items = seededShuffle(Array.from({ length: maxNum }, (_, i) => i + 1), rng).map(n => {
+            const f = (small + (big - small) * Math.pow(rng(), 1.6)) * shrink;
+            const w = Math.max(24, f * (0.66 * String(n).length) + 5), h = Math.max(24, f + 5);
+            return { n, f, w, h, r: rng() * 70 - 35, ink: inks[Math.floor(rng() * inks.length)], wt: rng() < 0.4 ? 500 : 700 };
+          }).sort((a, b) => b.w - a.w);
+          const done = [];
+          const ok = items.every(it => {
+            const R = Math.max(it.w, it.h) / 2;
+            for (let k = 0; k < 400; k++) {
+              it.x = R + 3 + rng() * (W - 2 * R - 6);
+              it.y = R + 3 + rng() * (H - 2 * R - 6);
+              if (done.every(d => Math.hypot(d.x - it.x, d.y - it.y) > (Math.max(d.w, d.h) / 2 + R) * 0.98)) { done.push(it); return true; }
+            }
+            return false;
+          });
+          if (ok) return done;
+        }
+      },
+
+      // Chạm hơi lệch thì tính cho số gần nhất
+      tapSheet(e) {
+        if (e.target !== e.currentTarget) return;
+        const box = e.currentTarget.getBoundingClientRect(), k = 360 / box.width;
+        const x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k;
+        const near = this.state.board.map(b => [Math.hypot(b.x - x, b.y - y), b.n]).sort((a, b) => a[0] - b[0])[0];
+        const el = near[0] < 24 && e.currentTarget.querySelector(`button[data-n="${near[1]}"]`);
+        if (el) this.tapNumber(near[1], el);
+      },
+
+      startClock() {
+        clearInterval(this.timer);
+        this.lastTick = performance.now();
+        this.timer = setInterval(() => {
+          this.tick();
+          const el = $('clock-' + this.turn);
+          if (el) el.textContent = this.fmt(this.times[this.turn]);
+        }, 100);
+      },
+
+      tick() {
+        const now = performance.now();
+        this.times[this.turn] += now - this.lastTick;
+        this.lastTick = now;
+      },
+
+      fmt(ms) { return (ms / 1000).toFixed(1).replace('.', ',') + 's'; },
+
+
+      render() {
+        const st = this.state;
+        const local = App.mode === 'local';
+        const seats = UI.seats(App.players.map((p, i) => local
+          ? { p, on: !st.finished && this.turn === i, val: this.fmt(this.times[i]), id: 'clock-' + i }
+          : { p, val: st.scores[p.id] || 0 }));
+        const cells = st.board.map(b => {
+          const owner = st.owners[b.n] && App.players.find(p => p.id === st.owners[b.n]);
+          const pos = `left:${(b.x / 3.6).toFixed(2)}%;top:${(b.y / 4.6).toFixed(2)}%;--f:${b.f.toFixed(1)};--w:${b.w.toFixed(1)};--h:${b.h.toFixed(1)};--r:${b.r.toFixed(0)}deg;font-weight:${b.wt};`;
+          return owner
+            ? `<div class="num got" style="${pos}--c:${colorOf(owner)}">${b.n}</div>`
+            : `<button class="num" data-n="${b.n}" style="${pos}color:${b.ink}" onclick="GameEngine.modules.find100.tapNumber(${b.n}, this)">${b.n}</button>`;
+        }).join('');
+        UI.stage(`${seats}
+          <div class="target">${st.finished ? 'Đã tìm hết' : `${local ? escapeHtml(App.players[this.turn].name) + ' tìm số' : 'Tìm số'} <b>${st.target}</b>`}</div>
+          <div class="sheet" onclick="GameEngine.modules.find100.tapSheet(event)">${cells}</div>`);
+      },
+
+
+      tapNumber(num, el) {
+        if (this.state.finished) return;
+        if (num !== this.state.target) {
+          SoundFX.play('error');
+          el.classList.remove('shake');
+          void el.offsetWidth;
+          el.classList.add('shake');
+          setTimeout(() => el.classList.remove('shake'), 300);
+          return;
+        }
+        App.sendGameAction({ type: 'CLAIM', num }, App.mode === 'local' ? App.players[this.turn].id : App.myId);
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        if (st.finished || payload.type !== 'CLAIM') return;
+        // Kiểm tra chính xác số mục tiêu (chống 2 người bấm cùng lúc lệch nhịp)
+        if (payload.num !== st.target) return;
+
+        st.owners[st.target] = actorId;
+        st.scores[actorId] = (st.scores[actorId] || 0) + 1;
+        st.target++;
+
+
+        if (st.target > st.maxNum) {
+          st.finished = true;
+        }
+
+        const syncData = {
+          target: st.target,
+          owners: st.owners,
+          scores: st.scores,
+          finished: st.finished,
+          lastActor: actorId
+        };
+        if (App.mode === 'online') {
+          App.broadcast({ type: 'GAME_SYNC', payload: syncData });
+        }
+        this.applySync(syncData);
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(data) {
+        const { target, owners, scores, finished } = data;
+        Object.assign(this.state, { target, owners, scores, finished });
+        SoundFX.play('score');
+        const local = App.mode === 'local';
+        if (local) {
+          this.tick();
+          if (finished) this.cleanup(); else this.turn = (this.turn + 1) % App.players.length;
+        }
+        this.render();
+        if (!finished) return;
+
+        // 1 máy: so thời gian trung bình mỗi số. Online: so điểm
+        const val = App.players.map((p, i) => local ? this.times[i] / Math.max(1, scores[p.id]) : -(scores[p.id] || 0));
+        const order = App.players.map((_, i) => i).sort((a, b) => val[a] - val[b]);
+        const winners = order.filter(i => val[i] === val[order[0]]).map(i => App.players[i]);
+        GameEngine.announceWinner(
+          winners.length > 1 ? 'Hòa nhau!' : `${winners[0].name} thắng!`,
+          UI.rank(order.map(i => [App.players[i], local ? this.fmt(val[i]) + ' mỗi số' : `${scores[App.players[i].id] || 0} điểm`])),
+          winners.length > 1 ? [] : [winners[0].id]
+        );
+      }
+    };
+
+    /* ============================================================================
+     * GAME 2: CỜ CARO - GOMOKU 15x15 (2 NGƯỜI | VỞ Ô LY)
+     * ============================================================================ */
+    GameEngine.modules.caro = {
+      SIZE: 15,
+      state: null,
+
+      aim: null, // ô đang ngắm trên màn hình cảm ứng
+
+      init(stage, seed) {
+        this.state = {
+          grid: Array(225).fill(null), turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1,
+          lastMove: -1, winLine: [], winnerIdx: null, draw: false
+        };
+        this.aim = null;
+        this.render();
+      },
+
+      render() {
+        const st = this.state;
+        const over = st.winnerIdx !== null || st.draw;
+        const turnP = App.players[st.turnIdx];
+        const mine = !over && (App.mode === 'local' || turnP.id === App.myId);
+        const marks = [MARK_X, MARK_O];
+        const cells = st.grid.map((v, i) => {
+          const aim = this.aim === i;
+          const who = aim ? st.turnIdx : v;
+          const cls = st.winLine.includes(i) ? 'win' : aim ? 'aim' : st.lastMove === i ? 'last' : '';
+          return `<button class="${cls}" ${who !== null ? `style="color:${colorOf(App.players[who])}"` : ''} aria-label="Hàng ${Math.floor(i / 15) + 1} cột ${i % 15 + 1}${v !== null ? (v ? ', O' : ', X') : ''}" onclick="GameEngine.modules.caro.clickCell(${i})">${who !== null ? marks[who] : ''}</button>`;
+        }).join('');
+        UI.stage(`
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !over && st.turnIdx === i, mark: marks[i] })))}
+          <p class="status">${st.draw ? 'Hết chỗ, hòa nhau' : over ? `<b>${escapeHtml(App.players[st.winnerIdx].name)}</b> nối được 5 quân` : UI.turnText(turnP)}</p>
+          <div class="caro">${cells}</div>
+          ${COARSE && !over ? `<p class="hintline">${this.aim !== null ? 'Chạm lại ô vàng để đặt quân' : mine ? 'Chạm một ô để ngắm trước' : ''}</p>` : ''}`);
+        UI.noteTurn(mine);
+      },
+
+      clickCell(idx) {
+        const st = this.state;
+        if (st.winnerIdx !== null || st.draw || st.grid[idx] !== null) return;
+        const turnP = App.players[st.turnIdx];
+        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
+        if (COARSE && this.aim !== idx) {
+          SoundFX.play('tap');
+          this.aim = idx;
+          return this.render();
+        }
+        App.sendGameAction({ type: 'PLACE', idx }, turnP.id);
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        if (st.winnerIdx !== null || st.draw || payload.type !== 'PLACE') return;
+        const turnPlayer = App.players[st.turnIdx];
+        if (turnPlayer.id !== actorId) return;
+        const idx = payload.idx;
+        if (idx < 0 || idx >= 225 || st.grid[idx] !== null) return;
+
+        st.grid[idx] = st.turnIdx;
+        st.lastMove = idx;
+
+        const winCells = this.checkFive(st.grid, idx, st.turnIdx);
+        if (winCells) {
+          st.winLine = winCells;
+          st.winnerIdx = st.turnIdx;
+        } else if (st.grid.every(c => c !== null)) {
+          st.draw = true;
+        } else {
+          st.turnIdx = 1 - st.turnIdx;
+        }
+
+        if (App.mode === 'online') {
+          App.broadcast({ type: 'GAME_SYNC', payload: st });
+        }
+        this.applySync(st);
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(newState) {
+        this.state = newState;
+        this.aim = null;
+        SoundFX.play('tap');
+        this.render();
+        if (newState.winnerIdx !== null) {
+          const w = App.players[newState.winnerIdx];
+          GameEngine.announceWinner(`${w.name} thắng!`, '<p>Nối được 5 quân liền nhau.</p>', [w.id]);
+        } else if (newState.draw) {
+          GameEngine.announceWinner('Hòa nhau!', '<p>Bàn cờ đã kín chỗ.</p>');
+        }
+      },
+
+      checkFive(grid, lastIdx, mark) {
+        const r0 = Math.floor(lastIdx / 15);
+        const c0 = lastIdx % 15;
+        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (const [dr, dc] of dirs) {
+          const line = [lastIdx];
+          for (let step = 1; step < 5; step++) {
+            const r = r0 + dr * step, c = c0 + dc * step;
+            if (r >= 0 && r < 15 && c >= 0 && c < 15 && grid[r * 15 + c] === mark) line.push(r * 15 + c);
+            else break;
+          }
+          for (let step = 1; step < 5; step++) {
+            const r = r0 - dr * step, c = c0 - dc * step;
+            if (r >= 0 && r < 15 && c >= 0 && c < 15 && grid[r * 15 + c] === mark) line.push(r * 15 + c);
+            else break;
+          }
+          if (line.length >= 5) return line;
+        }
+        return null;
+      }
+    };
+
+    /* ============================================================================
+     * GAME 3: CỜ VUA - CHESS (2 NGƯỜI | THƯ VIỆN CHESS.JS CHUẨN QUỐC TẾ)
+     * ============================================================================ */
+    GameEngine.modules.chess = {
+      chess: null,
+      whitePlayerIdx: 0,
+      selectedSq: null,
+      legalTargets: [],
+      lastMove: null,
+
+      init(stage, seed) {
+        this.selectedSq = null;
+        this.legalTargets = [];
+        this.lastMove = null;
+        if (typeof Chess === 'undefined') {
+          this.chess = null;
+          UI.stage('<div class="panel">Chưa tải được luật cờ vua. Kiểm tra mạng rồi tải lại trang, hoặc chọn trò khác.</div>');
+          App.matchDone = true;
+          return;
+        }
+        this.whitePlayerIdx = mulberry32(seed)() < 0.5 ? 0 : 1;
+        this.chess = new Chess();
+        this.render();
+      },
+
+      getMyColor() {
+        if (App.mode === 'local') return this.chess.turn(); // Local: bên nào tới lượt bên đó bấm
+        const whitePlayer = App.players[this.whitePlayerIdx];
+        return (whitePlayer && whitePlayer.id === App.myId) ? 'w' : 'b';
+      },
+
+      render() {
+        const g = this.chess;
+        const over = g.game_over();
+        const turn = g.turn();
+        const white = App.players[this.whitePlayerIdx], black = App.players[1 - this.whitePlayerIdx];
+        const turnP = turn === 'w' ? white : black;
+        const mine = !over && (App.mode === 'local' || turnP.id === App.myId);
+        const flip = App.mode === 'online' && this.getMyColor() === 'b';
+        const board = g.board();
+        const NAMES = { p: 'tốt', n: 'mã', b: 'tượng', r: 'xe', q: 'hậu', k: 'vua' };
+        let cells = '';
+        for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+          const r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
+          const sq = 'abcdefgh'[c] + (8 - r);
+          const pc = board[r][c];
+          const go = this.legalTargets.some(m => m.to === sq);
+          const cls = ['sq', (r + c) % 2 ? 'dk' : '', this.selectedSq === sq ? 'sel' : '',
+            this.lastMove && (this.lastMove.from === sq || this.lastMove.to === sq) ? 'last' : '',
+            pc && pc.type === 'k' && pc.color === turn && g.in_check() ? 'chk' : '', go ? (pc ? 'go hit' : 'go') : ''].join(' ');
+          cells += `<button class="${cls}" onclick="GameEngine.modules.chess.tapSquare('${sq}')" aria-label="${sq}${pc ? ', ' + NAMES[pc.type] + (pc.color === 'w' ? ' trắng' : ' đen') : ''}">${
+            pc ? `<svg viewBox="0 0 45 45">${chessPiece(pc.color, pc.type)}</svg>` : ''}${vc === 0 ? `<em class="r">${8 - r}</em>` : ''}${vr === 7 ? `<em class="f">${'abcdefgh'[c]}</em>` : ''}</button>`;
+        }
+        const seat = (p, k) => ({ p, on: !over && turn === k, mark: `<svg viewBox="4 4 37 37">${chessPiece(k, 'k')}</svg>`, sub: k === 'w' ? 'Quân trắng' : 'Quân đen' });
+        UI.stage(`
+          ${UI.seats([seat(white, 'w'), seat(black, 'b')])}
+          <p class="status">${over ? (g.in_checkmate() ? 'Chiếu hết' : 'Hòa cờ') : (g.in_check() ? '<b style="color:var(--red)">Chiếu!</b> ' : '') + UI.turnText(turnP)}</p>
+          <div class="chess">${cells}</div>`);
+        UI.noteTurn(mine);
+      },
+
+      tapSquare(sq) {
+        if (!this.chess || this.chess.game_over()) return;
+        const turn = this.chess.turn();
+        const myColor = this.getMyColor();
+        if (App.mode === 'online' && turn !== myColor) {
+          showToast('Đang đến lượt đối thủ.');
+          return;
+        }
+
+        // Nếu bấm vào 1 trong các ô đích hợp lệ -> Gửi nước đi
+        const chosen = this.legalTargets.find(m => m.to === sq);
+        if (chosen && this.selectedSq) {
+          const actorP = turn === 'w' ? App.players[this.whitePlayerIdx] : App.players[1 - this.whitePlayerIdx];
+          App.sendGameAction({
+            type: 'MOVE',
+            from: this.selectedSq,
+            to: sq,
+            promotion: 'q' // Tự động phong Hậu cho gọn trên điện thoại
+          }, actorP.id);
+          return;
+        }
+
+        // Ngược lại: Kiểm tra xem ô vừa chạm có quân của bên đang đi không
+        const piece = this.chess.get(sq);
+        if (piece && piece.color === turn) {
+          SoundFX.play('tap');
+          this.selectedSq = sq;
+          this.legalTargets = this.chess.moves({ square: sq, verbose: true });
+          this.render();
+        } else {
+          this.selectedSq = null;
+          this.legalTargets = [];
+          this.render();
+        }
+      },
+
+      onHostAction(actorId, payload) {
+        if (payload.type !== 'MOVE' || this.chess.game_over()) return;
+        const turn = this.chess.turn();
+        const expectedP = turn === 'w' ? App.players[this.whitePlayerIdx] : App.players[1 - this.whitePlayerIdx];
+        if (expectedP.id !== actorId) return;
+
+        const moveObj = this.chess.move({
+          from: payload.from,
+          to: payload.to,
+          promotion: payload.promotion || 'q'
+        });
+        if (!moveObj) return;
+
+        const syncPayload = {
+          fen: this.chess.fen(),
+          lastMove: { from: moveObj.from, to: moveObj.to },
+          captured: !!moveObj.captured
+        };
+        if (App.mode === 'online') {
+          App.broadcast({ type: 'GAME_SYNC', payload: syncPayload });
+        }
+        this.applySync(syncPayload);
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(data) {
+        this.chess.load(data.fen);
+        this.lastMove = data.lastMove;
+        this.selectedSq = null;
+        this.legalTargets = [];
+        SoundFX.play(data.captured ? 'score' : 'tap');
+        this.render();
+        if (!this.chess.game_over()) return;
+        if (this.chess.in_checkmate()) {
+          const w = App.players[this.chess.turn() === 'b' ? this.whitePlayerIdx : 1 - this.whitePlayerIdx];
+          GameEngine.announceWinner(`${w.name} thắng!`, '<p>Vua đối phương bị chiếu hết đường.</p>', [w.id]);
+        } else {
+          GameEngine.announceWinner('Hòa cờ!', '<p>Không bên nào còn thắng được.</p>');
+        }
+      }
+    };
+
+    /* ============================================================================
+     * GAME 4: Ô ĂN QUAN (2 NGƯỜI | DÂN GIAN VIỆT NAM CHUẨN LUẬT)
+     * ============================================================================ */
+    /*
+     * Sơ đồ chỉ số vòng tròn theo chiều kim đồng hồ (0..11):
+     *   [0: Quan Trái]
+     *   Hàng trên (P2 - idx 1):  1   2   3   4   5
+     *   [6: Quan Phải]
+     *   Hàng dưới (P1 - idx 0): 11  10   9   8   7   (Hiển thị từ trái qua phải là 11, 10, 9, 8, 7 để chiều kim đồng hồ khép kín chuẩn xác!)
+     *   => Tăng index (+1) là đi theo chiều kim đồng hồ; Giảm index (-1) là ngược chiều kim đồng hồ.
+     */
+    GameEngine.modules.oanquan = {
+      state: null,
+      selectedCell: null,
+
+      anim: null,   // { cells, scores, at, ate } khi đang diễn lại nước rải
+      timer: null,
+
+      init(stage, seed) {
+        const rng = mulberry32(seed);
+        this.cleanup();
+        this.state = {
+          cells: Array.from({ length: 12 }, (_, i) => i % 6 === 0 ? { stones: 0, quan: 1 } : { stones: 5, quan: 0 }),
+          scores: [0, 0],
+          turnIdx: rng() < 0.5 ? 0 : 1,
+          lastLog: '',
+          gameOver: false
+        };
+        this.selectedCell = null;
+        this.render();
+      },
+
+      cleanup() { clearTimeout(this.timer); this.timer = null; this.anim = null; },
+
+      getViewerSide() {
+        if (App.mode === 'local') return this.state.turnIdx;
+        return (App.players[1] && App.players[1].id === App.myId) ? 1 : 0;
+      },
+
+      ownsCell(playerIdx, cellIdx) {
+        if (playerIdx === 0) return cellIdx >= 7 && cellIdx <= 11;
+        return cellIdx >= 1 && cellIdx <= 5;
+      },
+
+      cellPoints(cell) {
+        return cell.stones + cell.quan * 10;
+      },
+
+      isEmptyCell(cell) {
+        return cell.stones === 0 && cell.quan === 0;
+      },
+
+      // Nếu đầu lượt cả 5 ô dân của người tới lượt đều trống -> Vay/Lấy 5 điểm rải vào mỗi ô 1 viên
+      checkBorrowIfEmpty(st) {
+        if (st.gameOver) return;
+        const row = st.turnIdx === 0 ? [7, 8, 9, 10, 11] : [1, 2, 3, 4, 5];
+        if (row.some(i => st.cells[i].stones > 0)) return;
+        st.scores[st.turnIdx] -= 5;
+        row.forEach(i => { st.cells[i].stones = 1; });
+        st.lastLog += ` ${App.players[st.turnIdx].name} hết dân, lấy 5 điểm ra rải lại.`;
+      },
+
+
+      render() {
+        const st = this.state;
+        const v = this.anim || st;
+        const turnP = App.players[st.turnIdx];
+        const mine = !st.gameOver && !this.anim && (App.mode === 'local' || turnP.id === App.myId);
+        // Hàng của người cầm máy luôn nằm dưới khi chơi online
+        const flip = App.mode === 'online' && this.getViewerSide() === 1;
+        const top = flip ? [7, 8, 9, 10, 11] : [1, 2, 3, 4, 5];
+        const bot = flip ? [5, 4, 3, 2, 1] : [11, 10, 9, 8, 7];
+        const mark = i => v.at === i ? (v.ate ? 'ate' : 'at') : '';
+        const dan = i => {
+          const c = v.cells[i];
+          const can = mine && this.ownsCell(st.turnIdx, i) && c.stones > 0;
+          return `<button class="dan ${this.selectedCell === i ? 'sel' : can ? 'can' : ''} ${mark(i)}" ${can ? '' : 'disabled'} aria-label="Ô dân ${c.stones} viên" onclick="GameEngine.modules.oanquan.tapCell(${i})">
+            <svg viewBox="0 0 48 60">${pebbles(Math.min(c.stones, 16), 24, 23, 5.8, 5)}</svg><span class="n">${c.stones}</span></button>`;
+        };
+        const quan = (i, side) => {
+          const c = v.cells[i];
+          return `<div class="quan ${side} ${mark(i)}"><svg viewBox="0 0 48 100">${c.quan ? '<ellipse cx="24" cy="27" rx="11" ry="15" fill="#ffcf4a" stroke="#4e2f3f" stroke-width="1.2"/>' : ''}${pebbles(Math.min(c.stones, 14), 24, 57, 4, 3.4)}</svg><span class="n">${this.cellPoints(c)}</span></div>`;
+        };
+        let foot = '<div class="row" style="min-height:46px;align-items:center"><p class="hintline grow">' + (mine ? 'Chạm một ô bên bạn để chọn' : '') + '</p></div>';
+        if (App.mode === 'local' && mine && this.selectedCell === null) foot = foot.replace('một ô bên bạn', `một ô hàng ${st.turnIdx === 0 ? 'dưới' : 'trên'}`);
+        if (this.selectedCell !== null) {
+          const d = bot.includes(this.selectedCell) ? 1 : -1;
+          foot = `<div class="row"><button class="btn main grow" onclick="GameEngine.modules.oanquan.confirmMove(${d})">${icon('left')}Rải sang trái</button>
+            <button class="btn main grow" onclick="GameEngine.modules.oanquan.confirmMove(${-d})">Rải sang phải${icon('right')}</button></div>`;
+        }
+        const actor = this.anim ? this.anim.actor : st.turnIdx;
+        const seat = i => ({ p: App.players[i], on: !st.gameOver && actor === i, val: v.scores[i] + 'đ', sub: App.mode === 'local' ? (i ? 'Hàng trên' : 'Hàng dưới') : '' });
+        UI.stage(`
+          ${UI.seats([seat(0), seat(1)])}
+          <p class="status">${this.anim ? `${escapeHtml(App.players[actor].name)} đang rải...` : `${escapeHtml(st.lastLog)} ${st.gameOver ? '' : UI.turnText(turnP)}`}</p>
+          <div class="oaq">${quan(flip ? 6 : 0, 'l')}<div class="mid">${top.map(dan).join('')}${bot.map(dan).join('')}</div>${quan(flip ? 0 : 6, 'r')}</div>
+          ${foot}`);
+        if (!this.anim) UI.noteTurn(mine);
+      },
+
+      tapCell(idx) {
+        const st = this.state;
+        if (st.gameOver || this.anim) return;
+        SoundFX.play('tap');
+        this.selectedCell = this.selectedCell === idx ? null : idx;
+        this.render();
+      },
+
+
+      confirmMove(delta) {
+        if (this.selectedCell === null) return;
+        const turnP = App.players[this.state.turnIdx];
+        const startIdx = this.selectedCell;
+        this.selectedCell = null;
+        App.sendGameAction({ type: 'SOW', startIdx, delta }, turnP.id);
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        if (st.gameOver || payload.type !== 'SOW') return;
+        const turnP = App.players[st.turnIdx];
+        if (turnP.id !== actorId) return;
+
+        const { startIdx, delta } = payload;
+        if (!this.ownsCell(st.turnIdx, startIdx) || st.cells[startIdx].stones <= 0) return;
+        if (delta !== 1 && delta !== -1) return;
+
+        // Thực hiện thuật toán rải sỏi chuẩn luật Ô Ăn Quan
+        let cur = startIdx;
+        let hand = st.cells[cur].stones;
+        st.cells[cur].stones = 0;
+        let capturedPoints = 0;
+
+        // Ghi lại từng bước để các máy diễn lại cho dễ theo dõi
+        const frames = [];
+        const actor = st.turnIdx;
+        const snap = (at, ate = false) => frames.push({
+          c: st.cells.map(x => [x.stones, x.quan]), at, ate,
+          s: st.scores.map((v, i) => i === actor ? v + capturedPoints : v)
+        });
+        snap(cur);
+
+        let safety = 0;
+        while (safety++ < 300) {
+          while (hand > 0) {
+            cur = (cur + delta + 12) % 12;
+            st.cells[cur].stones += 1;
+            hand--;
+            snap(cur);
+          }
+          const next = (cur + delta + 12) % 12;
+          // Nếu ô kế tiếp KHÔNG trống:
+          if (!this.isEmptyCell(st.cells[next])) {
+            // Nếu là ô Quan (0 hoặc 6) -> Dừng lượt
+            if (next === 0 || next === 6) {
+              break;
+            } else {
+              // Bốc toàn bộ ô Dân đó rải tiếp
+              cur = next;
+              hand = st.cells[cur].stones;
+              st.cells[cur].stones = 0;
+              snap(cur);
+              continue;
+            }
+          } else {
+            // Ô kế tiếp trống -> Kiểm tra ăn liên hoàn (trống -> có)
+            let checkEmpty = next;
+            while (this.isEmptyCell(st.cells[checkEmpty])) {
+              const target = (checkEmpty + delta + 12) % 12;
+              if (!this.isEmptyCell(st.cells[target])) {
+                capturedPoints += this.cellPoints(st.cells[target]);
+                st.cells[target].stones = 0;
+                st.cells[target].quan = 0;
+                snap(target, true);
+                // Kiểm tra tiếp sau ô vừa ăn có trống nữa không
+                checkEmpty = (target + delta + 12) % 12;
+              } else {
+                break;
+              }
+            }
+            break;
+          }
+        }
+
+        st.scores[st.turnIdx] += capturedPoints;
+        st.lastLog = capturedPoints > 0
+          ? `${turnP.name} ăn được ${capturedPoints} điểm.`
+          : `${turnP.name} không ăn được gì.`;
+
+        // Kiểm tra kết thúc: cả 2 ô Quan (0 và 6) đều trống hoàn toàn
+        if (this.isEmptyCell(st.cells[0]) && this.isEmptyCell(st.cells[6])) {
+          // Tàn cuộc: Dân bên nào gom hết về bên đó ("hốt tàn")
+          let remP1 = 0, remP2 = 0;
+          [7, 8, 9, 10, 11].forEach(i => { remP1 += st.cells[i].stones; st.cells[i].stones = 0; });
+          [1, 2, 3, 4, 5].forEach(i => { remP2 += st.cells[i].stones; st.cells[i].stones = 0; });
+          st.scores[0] += remP1;
+          st.scores[1] += remP2;
+          st.gameOver = true;
+          st.lastLog = `Hết quan. ${App.players[0].name} thu về ${remP1} dân, ${App.players[1].name} thu về ${remP2} dân.`;
+        } else {
+          st.turnIdx = 1 - st.turnIdx;
+          this.checkBorrowIfEmpty(st);
+        }
+
+        if (App.mode === 'online') {
+          App.broadcast({ type: 'GAME_SYNC', payload: { state: st, frames, actor } });
+        }
+        this.applySync({ state: st, frames, actor });
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(data) {
+        this.cleanup();
+        this.state = data.state;
+        this.selectedCell = null;
+        const frames = data.frames || [];
+        if (REDUCED || !frames.length) return this.settle(data);
+        // Diễn lại từng viên sỏi để cả hai cùng theo dõi
+        const delay = Math.max(110, Math.min(280, 6000 / frames.length));
+        let k = 0;
+        const step = () => {
+          if (k >= frames.length) { this.anim = null; return this.settle(data); }
+          const f = frames[k++];
+          this.anim = { cells: f.c.map(([stones, quan]) => ({ stones, quan })), scores: f.s, at: f.at, ate: f.ate, actor: data.actor };
+          SoundFX.play(f.ate ? 'score' : 'tap');
+          this.render();
+          this.timer = setTimeout(step, f.ate ? 600 : delay);
+        };
+        step();
+      },
+
+      settle(data) {
+        this.anim = null;
+        this.render();
+        const st = this.state;
+        if (!st.gameOver) return;
+        const [s0, s1] = st.scores, [p0, p1] = App.players;
+        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
+        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + ' điểm'], [p1, s1 + ' điểm']]), w ? [w.id] : []);
+      }
+    };
+
+    /* ============================================================================
+     * GAME 5: BẮN TÀU 7x7 - BATTLESHIP (2 NGƯỜI | BẮN TRÚNG ĐƯỢC BẮN TIẾP)
+     * ============================================================================ */
+    GameEngine.modules.battleship = {
+      SHIP_SIZES: [4, 3, 2],
+      state: null,
+      localSetupIdx: 0,      // Ở chế độ 1 máy: ai đang xếp tàu (0 rồi tới 1)
+      myDraftShips: [],      // [{ id, size, cells: [idx...] }]
+      selectedShipId: 0,
+      placeHorizontal: true,
+
+      holdIdx: null,   // 1 máy: giữ màn hình người vừa bắn trượt một nhịp
+      lastShot: -1,
+      timer: null,
+
+      init(stage, seed) {
+        const rng = mulberry32(seed);
+        this.cleanup();
+        this.state = {
+          phase: 'setup', ready: [false, false], boards: [null, null],
+          turnIdx: rng() < 0.5 ? 0 : 1, lastMsg: '', winnerIdx: null
+        };
+        this.localSetupIdx = 0;
+        this.autoRandomizeDraft();
+        this.render();
+      },
+
+      cleanup() { clearTimeout(this.timer); this.holdIdx = null; this.lastShot = -1; },
+
+      getMyPlayerIdx() {
+        if (App.mode === 'local') {
+          if (this.state.phase === 'setup') return this.localSetupIdx;
+          return this.holdIdx !== null ? this.holdIdx : this.state.turnIdx;
+        }
+        return App.players[1].id === App.myId ? 1 : 0;
+      },
+
+      autoRandomizeDraft(customRng = null) {
+        const rng = customRng || Math.random.bind(Math);
+        const occupied = new Set();
+        const ships = [];
+
+        for (let sIdx = 0; sIdx < this.SHIP_SIZES.length; sIdx++) {
+          const size = this.SHIP_SIZES[sIdx];
+          let placed = false;
+          for (let tries = 0; tries < 200 && !placed; tries++) {
+            const horiz = rng() < 0.5;
+            const r = Math.floor(rng() * (horiz ? 7 : 7 - size + 1));
+            const c = Math.floor(rng() * (horiz ? 7 - size + 1 : 7));
+            const cells = [];
+            for (let k = 0; k < size; k++) {
+              const rr = horiz ? r : r + k;
+              const cc = horiz ? c + k : c;
+              cells.push(rr * 7 + cc);
+            }
+            if (cells.every(idx => !occupied.has(idx))) {
+              cells.forEach(idx => occupied.add(idx));
+              ships.push({ id: sIdx, size, cells, horiz });
+              placed = true;
+            }
+          }
+        }
+        this.myDraftShips = ships;
+        this.selectedShipId = 0;
+      },
+
+      // Đặt tàu tại ô chạm; nếu tràn mép thì tự lùi vào cho vừa
+      placeSelectedShipAt(cellIdx, horiz = this.placeHorizontal) {
+        const ship = this.myDraftShips.find(s => s.id === this.selectedShipId);
+        const taken = new Set(this.myDraftShips.filter(s => s !== ship).flatMap(s => s.cells));
+        let r = Math.floor(cellIdx / 7), c = cellIdx % 7;
+        if (horiz) c = Math.min(c, 7 - ship.size); else r = Math.min(r, 7 - ship.size);
+        const cells = Array.from({ length: ship.size }, (_, k) => horiz ? r * 7 + c + k : (r + k) * 7 + c);
+        if (cells.some(x => taken.has(x))) return false;
+        ship.cells = cells;
+        ship.horiz = this.placeHorizontal = horiz;
+        return true;
+      },
+
+      render() {
+        const st = this.state;
+        const myIdx = this.getMyPlayerIdx();
+        const me = App.players[myIdx], enemy = App.players[1 - myIdx];
+        const M = 'GameEngine.modules.battleship';
+
+        if (st.phase === 'setup') {
+          const ready = st.ready[myIdx];
+          const cells = Array.from({ length: 49 }, (_, i) => {
+            const s = this.myDraftShips.find(x => x.cells.includes(i));
+            return `<button ${ready ? 'disabled' : ''} class="${s ? 'ship ' + (s.id === this.selectedShipId && !ready ? 'sel' : '') : ''}" aria-label="Hàng ${Math.floor(i / 7) + 1} cột ${i % 7 + 1}${s ? ', tàu ' + s.size + ' ô' : ''}" onclick="${M}.onSetupCellTap(${i})"></button>`;
+          }).join('');
+          UI.stage(`
+            <p class="status">${ready ? `Đã giấu tàu. Chờ <b>${escapeHtml(enemy.name)}</b> xếp xong.` : `<b>${escapeHtml(me.name)}</b>, giấu 3 tàu của bạn`}</p>
+            <div class="sea">${cells}</div>
+            ${ready ? '' : `<p class="hintline">Chọn tàu, chạm ô muốn đặt. Chạm lại tàu để xoay.</p>
+            <div class="ships">${this.myDraftShips.map(s => `<button class="btn sm ${this.selectedShipId === s.id ? 'on' : ''}" aria-label="Tàu ${s.size} ô" onclick="${M}.selectDraftShip(${s.id})"><span class="pips">${'<i></i>'.repeat(s.size)}</span></button>`).join('')}
+              <button class="btn sm" onclick="${M}.toggleOrientation()">${icon('rotate')}Xoay</button></div>
+            <div class="row"><button class="btn grow" onclick="${M}.rerollDraft()">Xếp ngẫu nhiên</button><button class="btn main grow" onclick="${M}.submitReady()">Xong, giấu tàu</button></div>`}`);
+          return;
+        }
+
+        const ended = st.phase === 'ended';
+        const board = st.boards[1 - myIdx], mineBoard = st.boards[myIdx];
+        const sunk = (b, s) => s.cells.every(c => b.shotsReceived[c] === 'hit');
+        const mine = !ended && this.holdIdx === null && (App.mode === 'local' || st.turnIdx === myIdx);
+        const cls = (b, i, show) => {
+          const shot = b.shotsReceived[i], s = b.ships.find(x => x.cells.includes(i));
+          return shot === 'hit' ? (s && sunk(b, s) ? 'hit sunk' : 'hit') : shot === 'miss' ? 'miss' : show && s ? 'ship' : '';
+        };
+        const radar = Array.from({ length: 49 }, (_, i) => {
+          const k = cls(board, i, ended);
+          return `<button ${board.shotsReceived[i] || ended ? 'disabled' : ''} class="${k} ${this.lastShot === i && (App.mode === 'local' || st.lastTarget === 1 - myIdx) ? 'just' : ''}" aria-label="Hàng ${Math.floor(i / 7) + 1} cột ${i % 7 + 1}${k.includes('hit') ? ', trúng' : k === 'miss' ? ', trượt' : ''}" onclick="${M}.fireAt(${i})"></button>`;
+        }).join('');
+        const left = i => { const b = st.boards[i]; return `Còn ${3 - b.ships.filter(s => sunk(b, s)).length} tàu`; };
+        const actor = this.holdIdx !== null ? this.holdIdx : st.turnIdx;
+        UI.stage(`
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !ended && actor === i, sub: left(i) })))}
+          <p class="status">${escapeHtml(st.lastMsg)} ${ended || this.holdIdx !== null ? '' : UI.turnText(App.players[st.turnIdx], ' bắn')}</p>
+          <p class="hintline">Biển của ${escapeHtml(enemy.name)}</p>
+          <div class="sea">${radar}</div>
+          ${App.mode === 'online' ? `<div class="mini"><p class="hintline">Tàu của bạn</p><div class="sea">${Array.from({ length: 49 }, (_, i) => `<div class="${cls(mineBoard, i, true)}"></div>`).join('')}</div></div>` : ''}`);
+        UI.noteTurn(mine);
+      },
+
+      selectDraftShip(id) {
+        SoundFX.play('tap');
+        this.selectedShipId = id;
+        const s = this.myDraftShips.find(x => x.id === id);
+        if (s) this.placeHorizontal = s.horiz;
+        this.render();
+      },
+
+      // Xoay tàu đang chọn, thử các vị trí gần đó nếu vướng
+      toggleOrientation() {
+        SoundFX.play('tap');
+        const s = this.myDraftShips.find(x => x.id === this.selectedShipId);
+        const h = !s.horiz, r = Math.floor(s.cells[0] / 7), c = s.cells[0] % 7;
+        const near = Array.from({ length: 49 }, (_, i) => i).sort((a, b) =>
+          (Math.abs(Math.floor(a / 7) - r) + Math.abs(a % 7 - c)) - (Math.abs(Math.floor(b / 7) - r) + Math.abs(b % 7 - c)));
+        near.some(i => this.placeSelectedShipAt(i, h));
+        this.render();
+      },
+
+      onSetupCellTap(cellIdx) {
+        const hit = this.myDraftShips.find(s => s.cells.includes(cellIdx));
+        if (hit && hit.id !== this.selectedShipId) return this.selectDraftShip(hit.id);
+        if (hit) return this.toggleOrientation();
+        SoundFX.play('tap');
+        if (!this.placeSelectedShipAt(cellIdx)) showToast('Chỗ này vướng tàu khác, chọn ô khác nhé.', 'warn');
+        this.render();
+      },
+
+      rerollDraft() {
+        SoundFX.play('tap');
+        this.autoRandomizeDraft();
+        this.render();
+      },
+
+      submitReady() {
+        SoundFX.play('turn');
+        const ships = this.myDraftShips.map(s => ({ size: s.size, cells: [...s.cells] }));
+        if (App.mode !== 'local') return App.sendGameAction({ type: 'READY', ships });
+        const cur = this.localSetupIdx;
+        App.sendGameAction({ type: 'READY', ships }, App.players[cur].id);
+        if (cur === 0) {
+          this.localSetupIdx = 1;
+          this.autoRandomizeDraft();
+          this.render();
+          App.showPassShield(App.players[1].name, `${App.players[0].name} đã giấu tàu xong. Đến lượt bạn xếp tàu.`);
+        }
+      },
+
+      fireAt(cellIdx) {
+        const st = this.state;
+        if (st.phase !== 'battle' || this.holdIdx !== null) return;
+        const turnP = App.players[st.turnIdx];
+        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name} bắn.`);
+        if (st.boards[1 - st.turnIdx].shotsReceived[cellIdx]) return;
+        App.sendGameAction({ type: 'FIRE', cellIdx }, turnP.id);
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        const pIdx = App.players.findIndex(p => p.id === actorId);
+        if (pIdx !== 0 && pIdx !== 1) return;
+
+        if (payload.type === 'READY' && st.phase === 'setup') {
+          st.boards[pIdx] = {
+            ships: payload.ships,
+            shotsReceived: {}
+          };
+          st.ready[pIdx] = true;
+          if (st.ready[0] && st.ready[1]) {
+            st.phase = 'battle';
+            st.lastMsg = 'Hai bên đã giấu tàu xong.';
+          }
+          this.syncState('tap');
+          return;
+        }
+
+        if (payload.type === 'FIRE' && st.phase === 'battle') {
+          if (pIdx !== st.turnIdx) return;
+          const enemyIdx = 1 - pIdx;
+          const enemyBoard = st.boards[enemyIdx];
+          const c = payload.cellIdx;
+          if (c < 0 || c >= 49 || enemyBoard.shotsReceived[c]) return;
+
+          const hitShip = enemyBoard.ships.find(s => s.cells.includes(c));
+          let sound = 'tap';
+          st.lastShot = c;
+          st.lastTarget = enemyIdx;
+          st.missed = !hitShip;
+          if (hitShip) {
+            enemyBoard.shotsReceived[c] = 'hit';
+            const isSunk = hitShip.cells.every(x => enemyBoard.shotsReceived[x] === 'hit');
+            sound = isSunk ? 'boom' : 'score';
+            st.lastMsg = isSunk
+              ? `Chìm tàu ${hitShip.size} ô!`
+              : 'Trúng rồi, bắn tiếp!';
+
+            // Kiểm tra chìm hết 3 tàu chưa
+            const allSunk = enemyBoard.ships.every(s => s.cells.every(x => enemyBoard.shotsReceived[x] === 'hit'));
+            if (allSunk) {
+              st.phase = 'ended';
+              st.winnerIdx = pIdx;
+              st.lastMsg = 'Cả 3 tàu đã chìm.';
+            }
+            // Bắn trúng giữ nguyên st.turnIdx (được bắn tiếp!)
+          } else {
+            enemyBoard.shotsReceived[c] = 'miss';
+            st.turnIdx = enemyIdx;
+            st.lastMsg = 'Trượt.';
+          }
+          this.syncState(sound);
+        }
+      },
+
+      // Mỗi máy chỉ nhận tàu của mình; tàu đối thủ chỉ gửi khi đã chìm hoặc hết ván
+      viewFor(pIdx) {
+        const st = this.state;
+        return { ...st, boards: st.boards.map((b, i) => !b || i === pIdx || st.phase === 'ended' ? b
+          : { ...b, ships: b.ships.filter(s => s.cells.every(c => b.shotsReceived[c] === 'hit')) }) };
+      },
+
+      syncState(sound) {
+        if (App.mode === 'online') {
+          App.players.forEach((p, i) => { if (p.id !== App.myId) App.sendToPeer(p.id, { type: 'GAME_SYNC', payload: { state: this.viewFor(i), sound } }); });
+        }
+        this.applySync({ state: this.state, sound });
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(data) {
+        const st = this.state = data.state;
+        clearTimeout(this.timer);
+        this.holdIdx = null;
+        this.lastShot = st.lastShot === undefined ? -1 : st.lastShot;
+        SoundFX.play(data.sound || 'tap');
+        if (App.mode === 'local' && st.missed) {
+          this.holdIdx = 1 - st.turnIdx;
+          this.timer = setTimeout(() => { this.holdIdx = null; this.lastShot = -1; st.lastMsg = ''; this.render(); }, 1300);
+        }
+        this.render();
+        if (st.phase === 'ended') {
+          const w = App.players[st.winnerIdx];
+          GameEngine.announceWinner(`${w.name} thắng!`, '<p>Đã đánh chìm cả 3 tàu của đối thủ.</p>', [w.id]);
+        }
+      }
+    };
+
+    /* ============================================================================
+     * GAME 6: ĐOÁN MẬT MÃ - BULLS & COWS (2 NGƯỜI | SUY LUẬN LOGIC)
+     * ============================================================================ */
+    GameEngine.modules.mastermind = {
+      state: null,
+      currentInput: [],
+      myHistory: [],        // [{ code: '1234', a: 1, b: 2 }]
+      localHistories: {},   // Cho chế độ 1 máy: lưu riêng lịch sử từng người
+      localTurnIdx: 0,
+
+      init(stage, seed) {
+        const rng = mulberry32(seed);
+        const digits = seededShuffle(['0','1','2','3','4','5','6','7','8','9'], rng);
+        const secret = digits.slice(0, 4).join('');
+
+        const progress = {};
+        this.localHistories = {};
+        App.players.forEach(p => {
+          progress[p.id] = { attempts: 0, lastResult: 'Chưa đoán' };
+          this.localHistories[p.id] = [];
+        });
+
+        this.state = {
+          secret,
+          progress,
+          winnerId: null
+        };
+        this.currentInput = [];
+        this.myHistory = [];
+        this.localTurnIdx = 0;
+        this.waiting = false;
+        this.render();
+      },
+
+      getActiveLocalPlayer() {
+        return App.players[this.localTurnIdx % App.players.length];
+      },
+
+      render() {
+        const st = this.state;
+        const M = 'GameEngine.modules.mastermind';
+        const local = App.mode === 'local';
+        const me = local ? this.getActiveLocalPlayer() : App.players.find(p => p.id === App.myId);
+        const hist = local ? this.localHistories[me.id] : this.myHistory;
+        const wait = local && this.waiting && !st.winnerId;
+        const pegs = g => `<span class="pegs">${Array.from({ length: 4 }, (_, i) => `<i class="${i < g.a ? 'a' : i < g.a + g.b ? 'b' : ''}"></i>`).join('')}</span>`;
+        const seats = UI.seats(App.players.map(p => {
+          const pr = st.progress[p.id];
+          return { p, on: local && !st.winnerId && p.id === me.id, sub: pr.attempts ? `Đoán ${pr.attempts} lần` : 'Chưa đoán' };
+        }));
+        const last = hist[hist.length - 1];
+        const status = st.winnerId ? `Mật mã là <b>${st.secret}</b>`
+          : wait ? (last.a + last.b ? `Có <b>${last.a} đúng chỗ</b>, <b>${last.b} sai chỗ</b>` : 'Không có số nào trong mật mã')
+          : local ? UI.turnText(me, ' đoán') : 'Đoán 4 chữ số khác nhau';
+        const slots = Array.from({ length: 4 }, (_, i) => `<b class="${!st.winnerId && i === this.currentInput.length ? 'cur' : ''}">${this.currentInput[i] || ''}</b>`).join('');
+        const pad = st.winnerId ? '' : wait
+          ? `<button class="btn main" onclick="${M}.nextLocal()">Ghi nhớ xong, chuyền máy</button>`
+          : `<div class="slots">${slots}</div>
+            <div class="keys">${'1234567890'.split('').map(d => `<button class="btn" ${this.currentInput.includes(d) ? 'disabled' : ''} onclick="${M}.pressDigit('${d}')">${d}</button>`).join('')}</div>
+            <div class="row"><button class="btn grow" ${this.currentInput.length ? '' : 'disabled'} onclick="${M}.backspace()">Xóa</button><button class="btn main grow" ${this.currentInput.length === 4 ? '' : 'disabled'} onclick="${M}.submitGuess()">Đoán</button></div>`;
+        const list = hist.length ? `<ul class="guesses">${hist.slice().reverse().map(g => `<li><b>${g.code}</b><span class="ab">${g.a + g.b ? `${g.a} đúng chỗ, ${g.b} sai chỗ` : 'Không có số nào'}</span>${pegs(g)}</li>`).join('')}</ul>`
+          : '<p class="hintline">Các lần đoán của bạn sẽ hiện ở đây</p>';
+        UI.stage(`${seats}<p class="status">${status}</p>${pad}${list}`);
+      },
+
+      nextLocal() {
+        this.waiting = false;
+        this.localTurnIdx = (this.localTurnIdx + 1) % App.players.length;
+        this.render();
+        App.showPassShield(this.getActiveLocalPlayer().name, 'Mỗi người có danh sách đoán riêng, đừng để lộ nhé.');
+      },
+
+      pressDigit(d) {
+        if (this.state.winnerId || this.waiting || this.currentInput.length >= 4 || this.currentInput.includes(d)) return;
+        SoundFX.play('tap');
+        this.currentInput.push(d);
+        this.render();
+      },
+
+      backspace() {
+        if (this.currentInput.length === 0) return;
+        SoundFX.play('tap');
+        this.currentInput.pop();
+        this.render();
+      },
+
+      evaluateGuess(secret, guess) {
+        let a = 0, b = 0;
+        for (let i = 0; i < 4; i++) {
+          if (guess[i] === secret[i]) a++;
+          else if (secret.includes(guess[i])) b++;
+        }
+        return { a, b };
+      },
+
+      submitGuess() {
+        if (this.state.winnerId || this.waiting || this.currentInput.length !== 4) return;
+        if (App.reconnecting) return showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
+        const code = this.currentInput.join('');
+        const { a, b } = this.evaluateGuess(this.state.secret, code);
+        this.currentInput = [];
+        if (App.mode === 'local') {
+          const p = this.getActiveLocalPlayer();
+          this.localHistories[p.id].push({ code, a, b });
+          this.waiting = a < 4;
+          App.sendGameAction({ type: 'GUESS_RESULT', a, b }, p.id);
+        } else {
+          this.myHistory.push({ code, a, b });
+          App.sendGameAction({ type: 'GUESS_RESULT', a, b });
+          this.render();
+        }
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        if (st.winnerId || payload.type !== 'GUESS_RESULT') return;
+        const pr = st.progress[actorId] || { attempts: 0, lastResult: '' };
+        pr.attempts += 1;
+        pr.lastResult = `${payload.a}A ${payload.b}B`;
+        st.progress[actorId] = pr;
+
+        if (payload.a === 4) {
+          st.winnerId = actorId;
+        }
+
+        if (App.mode === 'online') {
+          App.broadcast({ type: 'GAME_SYNC', payload: st });
+        }
+        this.applySync(st);
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(newState) {
+        this.state.progress = newState.progress;
+        this.state.winnerId = newState.winnerId;
+        SoundFX.play('score');
+        this.render();
+        if (!newState.winnerId) return;
+        const w = App.players.find(p => p.id === newState.winnerId);
+        GameEngine.announceWinner(`${w.name} thắng!`, `<p>Tìm ra mật mã <b>${this.state.secret}</b> sau ${newState.progress[w.id].attempts} lần đoán.</p>`, [w.id]);
+      }
+    };
+
+    /* ============================================================================
+     * GAME 7: DÒ MÌN ĐỐI KHÁNG 9x9 - 15 MÌN (2 NGƯỜI | TÍNH ĐIỂM AN TOÀN)
+     * ============================================================================ */
+    GameEngine.modules.mines = {
+      ROWS: 9,
+      COLS: 9,
+      MINES: 15,
+      state: null,
+
+      init(stage, seed) {
+        const rng = mulberry32(seed);
+        const total = 81;
+        const allIndices = Array.from({ length: total }, (_, i) => i);
+        const shuffled = seededShuffle(allIndices, rng);
+        const mineSet = new Set(shuffled.slice(0, this.MINES));
+
+        this.flags = new Set();   // cờ đánh dấu, chỉ lưu trên máy này
+        this.flagMode = false;
+        const counts = Array(total).fill(0);
+        for (let i = 0; i < total; i++) {
+          if (mineSet.has(i)) {
+            counts[i] = -1;
+            continue;
+          }
+          const r = Math.floor(i / 9), c = i % 9;
+          let cnt = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && mineSet.has(nr * 9 + nc)) cnt++;
+            }
+          }
+          counts[i] = cnt;
+        }
+
+        this.state = {
+          counts,                         // -1 là mìn, 0..8 là số mìn xung quanh
+          revealed: Array(total).fill(false),
+          explodedBy: {},                 // { cellIdx: playerIdx }
+          scores: [0, 0],
+          turnIdx: rng() < 0.5 ? 0 : 1,
+          safeRemaining: total - this.MINES,
+          lastMsg: '',
+          gameOver: false
+        };
+        this.render();
+      },
+
+      render() {
+        const st = this.state;
+        const M = 'GameEngine.modules.mines';
+        const COLORS = ['', '#3a66b5', '#1d7d54', '#d02f69', '#6b3f98', '#8a4b00', '#0f6b78', '#46192d', '#46192d'];
+        const turnP = App.players[st.turnIdx];
+        const mine = !st.gameOver && (App.mode === 'local' || turnP.id === App.myId);
+        const svg = s => `<svg viewBox="0 0 24 24" fill="none">${s}</svg>`;
+        const cells = st.counts.map((v, i) => {
+          const last = st.lastIdx === i ? 'last' : '';
+          if (!st.revealed[i]) {
+            const inner = st.gameOver && v === -1 ? svg(MINE) : this.flags.has(i) ? svg(FLAG) : '';
+            return `<button class="${last}" aria-label="Hàng ${Math.floor(i / 9) + 1} cột ${i % 9 + 1}${this.flags.has(i) ? ', có cờ' : ''}" onclick="${M}.openCell(${i})" oncontextmenu="event.preventDefault(); ${M}.toggleFlag(${i})">${inner}</button>`;
+          }
+          if (v === -1) return `<div class="boom ${last}">${svg(MINE)}</div>`;
+          return `<div class="${last}" style="color:${COLORS[v]}">${v || ''}</div>`;
+        }).join('');
+        UI.stage(`
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !st.gameOver && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
+          <p class="status">${escapeHtml(st.lastMsg)} ${st.gameOver ? '' : UI.turnText(turnP, ' mở')}</p>
+          <div class="mines">${cells}</div>
+          ${st.gameOver ? '' : `<div class="row" style="align-items:center"><p class="muted grow">Còn ${st.safeRemaining} ô an toàn</p>
+            <button class="btn sm ${this.flagMode ? 'on' : ''}" aria-pressed="${this.flagMode}" onclick="${M}.toggleFlagMode()">${icon('flag')}${this.flagMode ? 'Đang cắm cờ' : 'Cắm cờ'}</button></div>`}`);
+        UI.noteTurn(mine);
+      },
+
+      toggleFlagMode() { SoundFX.play('tap'); this.flagMode = !this.flagMode; this.render(); },
+
+      toggleFlag(idx) {
+        if (this.state.gameOver || this.state.revealed[idx]) return;
+        SoundFX.play('tap');
+        if (!this.flags.delete(idx)) this.flags.add(idx);
+        this.render();
+      },
+
+      openCell(idx) {
+        const st = this.state;
+        if (st.gameOver || st.revealed[idx]) return;
+        if (this.flagMode) return this.toggleFlag(idx);
+        const turnP = App.players[st.turnIdx];
+        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
+        if (this.flags.has(idx)) return showToast('Ô này đang cắm cờ. Bật Cắm cờ rồi chạm lại để gỡ.');
+        App.sendGameAction({ type: 'OPEN', idx }, turnP.id);
+      },
+
+      floodRevealZero(st, startIdx) {
+        const q = [startIdx];
+        let newlySafe = 0;
+        while (q.length > 0) {
+          const cur = q.shift();
+          if (st.revealed[cur]) continue;
+          if (st.counts[cur] === -1) continue;
+          st.revealed[cur] = true;
+          newlySafe++;
+          if (st.counts[cur] === 0) {
+            const r = Math.floor(cur / 9), c = cur % 9;
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+                  const ni = nr * 9 + nc;
+                  if (!st.revealed[ni] && st.counts[ni] !== -1) q.push(ni);
+                }
+              }
+            }
+          }
+        }
+        return newlySafe;
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        if (st.gameOver || payload.type !== 'OPEN') return;
+        const turnP = App.players[st.turnIdx];
+        if (turnP.id !== actorId) return;
+        const idx = payload.idx;
+        if (idx < 0 || idx >= 81 || st.revealed[idx]) return;
+
+        let sound = 'tap';
+        st.lastIdx = idx;
+        if (st.counts[idx] === -1) {
+          // Đạp trúng mìn: -3 điểm
+          st.revealed[idx] = true;
+          st.explodedBy[idx] = st.turnIdx;
+          st.scores[st.turnIdx] -= 3;
+          st.lastMsg = `${turnP.name} trúng mìn, trừ 3 điểm.`;
+          sound = 'boom';
+        } else {
+          // Ô an toàn: +1 điểm (dù lan rộng cụm số 0 cũng tính +1 điểm để công bằng)
+          const openedCount = this.floodRevealZero(st, idx);
+          st.safeRemaining -= openedCount;
+          st.scores[st.turnIdx] += 1;
+          st.lastMsg = openedCount > 1 ? `${turnP.name} mở ra ${openedCount} ô, cộng 1 điểm.` : `${turnP.name} được 1 điểm.`;
+          sound = 'score';
+        }
+
+        if (st.safeRemaining <= 0) {
+          st.safeRemaining = 0;
+          st.gameOver = true;
+        } else {
+          st.turnIdx = 1 - st.turnIdx;
+        }
+
+        if (App.mode === 'online') {
+          App.broadcast({ type: 'GAME_SYNC', payload: { state: st, sound } });
+        }
+        this.applySync({ state: st, sound });
+      },
+
+      onClientSync(payload) {
+        this.applySync(payload);
+      },
+
+      applySync(data) {
+        const st = this.state = data.state;
+        SoundFX.play(data.sound || 'tap');
+        this.flags.forEach(i => { if (st.revealed[i]) this.flags.delete(i); });
+        this.render();
+        if (!st.gameOver) return;
+        const [s0, s1] = st.scores, [p0, p1] = App.players;
+        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
+        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + ' điểm'], [p1, s1 + ' điểm']]), w ? [w.id] : []);
+      }
+    };
+
+    /* ============================================================================
+     * GAME 8: TIẾN LÊN MIỀN NAM (2 NGƯỜI | BẢO MẬT P2P & ĐẦY ĐỦ LUẬT CHẶT HEO)
+     * ============================================================================ */
+    /*
+     * Mã hóa lá bài bằng số nguyên 0..51 theo đúng độ mạnh Tiến Lên Miền Nam:
+     *   rank = Math.floor(code / 4): 0->'3', 1->'4', ..., 9->'Q', 10->'K', 11->'A', 12->'2'
+     *   suit = code % 4: 0->'♠' (Bích), 1->'♣' (Chuồn), 2->'♦' (Rô), 3->'♥' (Cơ)
+     *   => code 0 là 3♠ (nhỏ nhất), code 51 là 2♥ (lớn nhất). So sánh 2 lá chỉ cần so code!
+     */
+    GameEngine.modules.tienlen = {
+      RANKS: ['3','4','5','6','7','8','9','10','J','Q','K','A','2'],
+      SUITS: ['♠','♣','♦','♥'],
+
+      hostAllHands: {},     // Chỉ lưu trên máy Host (hoặc Local): { playerId: [codes...] }
+      myHand: [],           // Bài của người đang cầm máy
+      selectedCodes: [],
+      state: null,
+
+      cardInfo(code) {
+        const rankIdx = Math.floor(code / 4);
+        const suitIdx = code % 4;
+        return {
+          code,
+          rankIdx,
+          suitIdx,
+          rank: this.RANKS[rankIdx],
+          suit: this.SUITS[suitIdx],
+          isRed: suitIdx >= 2,
+          text: this.RANKS[rankIdx] + this.SUITS[suitIdx] + '\uFE0E'
+        };
+      },
+
+      // Phân tích tổ hợp bài Tiến Lên Miền Nam
+      classifyCombo(codes) {
+        if (!codes || codes.length === 0) return null;
+        const sorted = [...codes].sort((a, b) => a - b);
+        const n = sorted.length;
+        const ranks = sorted.map(c => Math.floor(c / 4));
+        const high = sorted[n - 1];
+
+        // 1. Rác (1 lá)
+        if (n === 1) return { type: 'single', len: 1, high, label: 'lá ' + this.cardInfo(high).text };
+
+        // 2. Đôi (2 lá cùng số)
+        if (n === 2 && ranks[0] === ranks[1]) {
+          return { type: 'pair', len: 2, high, rank: ranks[0], label: 'Đôi ' + this.RANKS[ranks[0]] };
+        }
+
+        // 3. Sám cô (3 lá cùng số)
+        if (n === 3 && ranks[0] === ranks[1] && ranks[1] === ranks[2]) {
+          return { type: 'triple', len: 3, high, rank: ranks[0], label: 'ba lá ' + this.RANKS[ranks[0]] };
+        }
+
+        // 4. Tứ quý (4 lá cùng số)
+        if (n === 4 && ranks.every(r => r === ranks[0])) {
+          return { type: 'quad', len: 4, high, rank: ranks[0], label: 'Tứ Quý ' + this.RANKS[ranks[0]] };
+        }
+
+        // 5. Đôi thông (3 đôi thông = 6 lá, 4 đôi thông = 8 lá, không chứa Heo '2' tức rank 12)
+        if ((n === 6 || n === 8) && !ranks.includes(12)) {
+          let isPairsSeq = true;
+          for (let i = 0; i < n; i += 2) {
+            if (ranks[i] !== ranks[i + 1]) { isPairsSeq = false; break; }
+            if (i > 0 && ranks[i] !== ranks[i - 2] + 1) { isPairsSeq = false; break; }
+          }
+          if (isPairsSeq) {
+            const pairCount = n / 2;
+            return {
+              type: pairCount === 3 ? '3pairs' : '4pairs',
+              len: n,
+              high,
+              label: `${pairCount} Đôi Thông`
+            };
+          }
+        }
+
+        // 6. Sảnh (>= 3 lá liên tiếp, không chứa Heo '2' tức rank 12)
+        if (n >= 3 && !ranks.includes(12)) {
+          let isSeq = true;
+          for (let i = 1; i < n; i++) {
+            if (ranks[i] !== ranks[i - 1] + 1) { isSeq = false; break; }
+          }
+          if (isSeq) {
+            return { type: 'straight', len: n, high, label: `Sảnh ${n} lá (${this.RANKS[ranks[0]]}→${this.RANKS[ranks[n - 1]]})` };
+          }
+        }
+
+        return null;
+      },
+
+      // Kiểm tra bộ bài mới (next) có chặt/đè hợp lệ bộ bài trên bàn (prev) không
+      canBeat(prev, next) {
+        if (!next) return false;
+        if (!prev) return true; // Mở vòng mới tự do
+
+        // Cùng loại & cùng độ dài -> So lá cao nhất (bao gồm chất)
+        if (prev.type === next.type && prev.len === next.len) {
+          return next.high > prev.high;
+        }
+
+        // Luật chặt Heo (rank 12) và chặt hàng đặc biệt Tiến Lên Miền Nam:
+        const prevIsSingle2 = (prev.type === 'single' && Math.floor(prev.high / 4) === 12);
+        const prevIsPair2 = (prev.type === 'pair' && Math.floor(prev.high / 4) === 12);
+
+        // 3 đôi thông chặt 1 lá Heo
+        if (next.type === '3pairs' && prevIsSingle2) return true;
+
+        // Tứ quý chặt 1 Heo, Đôi Heo, hoặc 3 đôi thông
+        if (next.type === 'quad' && (prevIsSingle2 || prevIsPair2 || prev.type === '3pairs')) return true;
+
+        // 4 đôi thông chặt 1 Heo, Đôi Heo, 3 đôi thông, hoặc Tứ quý
+        if (next.type === '4pairs' && (prevIsSingle2 || prevIsPair2 || prev.type === '3pairs' || prev.type === 'quad')) return true;
+
+        return false;
+      },
+
+      options: { hints: false },
+
+      prepareHostInitData(seed, customInit = {}) {
+        // Không chia bài theo seed: seed được gửi sang máy kia nên có thể suy ra bài
+        const rng = mulberry32(Math.floor(Math.random() * 4294967296));
+        const deck = seededShuffle(Array.from({ length: 52 }, (_, i) => i), rng);
+        const allHands = {};
+        const handsCount = {};
+        let smallestCode = 999;
+        let starterIdx = 0;
+
+        App.players.forEach((p, idx) => {
+          const h = deck.slice(idx * 13, idx * 13 + 13).sort((a, b) => a - b);
+          allHands[p.id] = h;
+          handsCount[p.id] = 13;
+          if (h[0] < smallestCode) {
+            smallestCode = h[0];
+            starterIdx = idx;
+          }
+        });
+
+        const starterCardText = this.cardInfo(smallestCode).text;
+        return {
+          allHands,
+          handsCount,
+          myHand: allHands[App.myId] || [],
+          turnIdx: starterIdx,
+          smallestCode,
+          starterCardText,
+          firstMoveMustIncludeSmallest: true,
+          hints: !!customInit.hints
+        };
+      },
+
+      init(stage, seed, initData) {
+        if (App.isHost || App.mode === 'local') {
+          this.hostAllHands = initData.allHands || {};
+        } else {
+          this.hostAllHands = {};
+        }
+
+        this.selectedCodes = [];
+        this.hintIdx = -1;
+        this.options = { hints: !!initData.hints };
+        this.state = {
+          hints: !!initData.hints,
+          handsCount: initData.handsCount || {},
+          turnIdx: initData.turnIdx || 0,
+          tableCards: [],
+          tableCombo: null,
+          lastPlayByIdx: null,
+          passedIds: [],
+          firstMoveMustIncludeSmallest: !!initData.firstMoveMustIncludeSmallest,
+          smallestCode: initData.smallestCode,
+          statusText: '',
+          winnerId: null
+        };
+
+        if (App.mode === 'local') {
+          const firstP = App.players[this.state.turnIdx];
+          this.myHand = [...(this.hostAllHands[firstP.id] || [])];
+          this.render();
+          App.showPassShield(firstP.name, `Bạn giữ lá nhỏ nhất (${initData.starterCardText}) nên được đánh trước.`, () => {
+            this.render();
+          });
+        } else {
+          this.myHand = [...(initData.myHand || [])];
+          this.render();
+        }
+      },
+
+      renderCardElement(code, selectable = false) {
+        const c = this.cardInfo(code);
+        const sel = selectable && this.selectedCodes.includes(code);
+        const inner = `<span>${c.rank}</span><u>${c.suit}\uFE0E</u>`;
+        const cls = `card ${c.isRed ? 'red' : ''} ${sel ? 'sel' : ''}`;
+        return selectable
+          ? `<button class="${cls}" aria-pressed="${sel}" aria-label="${c.rank} ${['bích', 'chuồn', 'rô', 'cơ'][c.suitIdx]}" onclick="GameEngine.modules.tienlen.toggleCard(${code})">${inner}</button>`
+          : `<div class="${cls}">${inner}</div>`;
+      },
+
+      render() {
+        const st = this.state;
+        const M = 'GameEngine.modules.tienlen';
+        const turnP = App.players[st.turnIdx];
+        const mine = !st.winnerId && (App.mode === 'local' || turnP.id === App.myId);
+        const seats = UI.seats(App.players.map((p, i) => ({
+          p, on: !st.winnerId && i === st.turnIdx, dim: st.passedIds.includes(p.id),
+          sub: `Còn ${st.handsCount[p.id]} lá${st.passedIds.includes(p.id) ? ', bỏ lượt' : ''}`
+        })));
+        const owner = st.lastPlayByIdx !== null ? App.players[st.lastPlayByIdx] : null;
+        const need = st.firstMoveMustIncludeSmallest ? this.cardInfo(st.smallestCode).text : '';
+        const table = st.tableCards.length
+          ? `<p>${escapeHtml(owner.name)} đánh ${st.tableCombo.label.toLowerCase().replace(/[jqka](?=[♠♣♦♥→)]|$)/g, m => m.toUpperCase())}</p><div class="cards">${st.tableCards.map(c => this.renderCardElement(c)).join('')}</div>`
+          : need ? `<p>Mở màn: đánh một bộ có lá ${need}</p>`
+          : `<p>Bàn trống, ${UI.isMe(turnP) ? 'bạn' : escapeHtml(turnP.name)} đánh bộ nào cũng được</p>`;
+        const combo = this.classifyCombo(this.selectedCodes);
+        let hint = '';
+        if (mine && this.selectedCodes.length) {
+          hint = !combo ? 'Các lá này chưa thành bộ'
+            : need && !this.selectedCodes.includes(st.smallestCode) ? `Lượt đầu phải có lá ${need}`
+            : !this.canBeat(st.tableCombo, combo) ? 'Bộ này chưa đè được bài trên bàn' : '';
+        }
+        const ok = mine && combo && !hint;
+        UI.stage(`
+          ${seats}
+          <div class="felt">${table}</div>
+          <p class="status">${st.winnerId ? `<b>${escapeHtml(turnP.name)}</b> đã hết bài` : hint || (mine && need ? `${UI.turnText(turnP)}, đánh kèm lá ${need}` : ok ? '<b>Đánh được</b>' : UI.turnText(turnP))}</p>
+          <div class="hand">${this.myHand.map(c => this.renderCardElement(c, true)).join('')}</div>
+          ${st.winnerId ? '' : `<div class="row">
+            <button class="btn" ${mine && st.tableCombo ? '' : 'disabled'} onclick="${M}.passTurn()">Bỏ lượt</button>
+            ${st.hints ? `<button class="btn" ${mine ? '' : 'disabled'} onclick="${M}.suggest()">Gợi ý</button>` : ''}
+            <button class="btn main grow" ${ok ? '' : 'disabled'} onclick="${M}.playSelected()">Đánh</button></div>`}`);
+        UI.noteTurn(mine);
+      },
+
+      // Liệt kê các bộ đánh được từ bài trên tay
+      listCombos(hand) {
+        const by = {};
+        hand.forEach(c => { const r = Math.floor(c / 4); (by[r] = by[r] || []).push(c); });
+        const out = [];
+        Object.values(by).forEach(g => {
+          g.forEach((a, i) => {
+            out.push([a]);
+            g.slice(i + 1).forEach((b, j) => { out.push([a, b]); g.slice(i + j + 2).forEach(c => out.push([a, b, c])); });
+          });
+          if (g.length === 4) out.push(g.slice());
+        });
+        for (let s = 0; s < 12; s++) {
+          let run = [];
+          for (let r = s; r < 12 && by[r]; r++) {
+            if (run.length >= 2) by[r].forEach(c => out.push([...run, c]));
+            run = [...run, by[r][0]];
+          }
+          let pairs = [];
+          for (let r = s; r < 12 && by[r] && by[r].length > 1 && pairs.length < 8; r++) {
+            if (pairs.length >= 4) by[r].slice(1).forEach(c => out.push([...pairs, by[r][0], c]));
+            pairs = [...pairs, by[r][0], by[r][1]];
+          }
+        }
+        return out;
+      },
+
+      // Gợi ý nước đánh; bấm nhiều lần để xem các cách khác
+      suggest() {
+        const st = this.state;
+        SoundFX.play('tap');
+        const count = {};
+        this.myHand.forEach(c => { const r = Math.floor(c / 4); count[r] = (count[r] || 0) + 1; });
+        const free = !st.tableCombo;
+        const opts = this.listCombos(this.myHand)
+          .filter(c => !st.firstMoveMustIncludeSmallest || c.includes(st.smallestCode))
+          .map(c => ({ c, k: this.classifyCombo(c) }))
+          .filter(o => o.k && this.canBeat(st.tableCombo, o.k))
+          .map(o => {
+            const bomb = ['quad', '3pairs', '4pairs'].includes(o.k.type) || Math.floor(o.k.high / 4) === 12;
+            const split = ['single', 'pair', 'triple'].includes(o.k.type) && count[Math.floor(o.k.high / 4)] > o.k.len ? 1 : 0;
+            return { ...o, w: (bomb ? 10000 : 0) + (free ? Math.min(...o.c) * 20 - o.k.len + split * 10 : split * 1000 + o.k.high) };
+          })
+          .sort((a, b) => a.w - b.w);
+        if (!opts.length) return showToast('Không có bộ nào đè được, bỏ lượt thôi.', 'info');
+        this.hintIdx = (this.hintIdx + 1) % Math.min(opts.length, 8);
+        this.selectedCodes = opts[this.hintIdx].c.slice();
+        this.render();
+      },
+
+      toggleCard(code) {
+        if (this.state.winnerId) return;
+        SoundFX.play('tap');
+        const idx = this.selectedCodes.indexOf(code);
+        if (idx >= 0) this.selectedCodes.splice(idx, 1);
+        else this.selectedCodes.push(code);
+        this.hintIdx = -1;
+        this.render();
+      },
+
+
+      playSelected() {
+        const st = this.state;
+        const actorId = App.mode === 'local' ? App.players[st.turnIdx].id : App.myId;
+        App.sendGameAction({ type: 'PLAY', codes: [...this.selectedCodes].sort((a, b) => a - b) }, actorId);
+      },
+
+      passTurn() {
+        const st = this.state;
+        const turnP = App.players[st.turnIdx];
+        const actorId = App.mode === 'local' ? turnP.id : App.myId;
+        if (turnP.id !== actorId || !st.tableCombo) return;
+        App.sendGameAction({ type: 'PASS' }, actorId);
+      },
+
+      findNextActiveTurnIdx(fromIdx, passedIds) {
+        const n = App.players.length;
+        for (let step = 1; step <= n; step++) {
+          const idx = (fromIdx + step) % n;
+          if (!passedIds.includes(App.players[idx].id)) return idx;
+        }
+        return fromIdx;
+      },
+
+      onHostAction(actorId, payload) {
+        const st = this.state;
+        if (st.winnerId) return;
+        const turnP = App.players[st.turnIdx];
+        if (turnP.id !== actorId) return;
+
+        if (payload.type === 'PLAY') {
+          const codes = (payload.codes || []).slice().sort((a, b) => a - b);
+          const hand = this.hostAllHands[actorId] || [];
+          // Xác thực chống gian lận: mọi lá đánh ra phải nằm trong bài thật trên Host
+          if (!codes.every(c => hand.includes(c))) return;
+          if (st.firstMoveMustIncludeSmallest && !codes.includes(st.smallestCode)) return;
+
+          const combo = this.classifyCombo(codes);
+          if (!combo || !this.canBeat(st.tableCombo, combo)) return;
+
+          // Trừ bài khỏi tay người chơi
+          this.hostAllHands[actorId] = hand.filter(c => !codes.includes(c));
+          st.handsCount[actorId] = this.hostAllHands[actorId].length;
+          st.tableCards = codes;
+          st.tableCombo = combo;
+          st.lastPlayByIdx = st.turnIdx;
+          st.firstMoveMustIncludeSmallest = false;
+
+          if (st.handsCount[actorId] === 0) {
+            st.winnerId = actorId;
+            st.statusText = `${turnP.name} đã hết bài.`;
+          } else {
+            const nextIdx = this.findNextActiveTurnIdx(st.turnIdx, st.passedIds);
+            st.turnIdx = nextIdx;
+            st.statusText = `${turnP.name} đánh ${combo.label}. Tới lượt ${App.players[nextIdx].name}!`;
+          }
+
+          this.broadcastTienLenUpdate('score', actorId);
+          return;
+        }
+
+        if (payload.type === 'PASS') {
+          if (!st.tableCombo) return;
+          if (!st.passedIds.includes(actorId)) st.passedIds.push(actorId);
+
+          // Nếu tất cả trừ người đánh cuối đều đã bỏ lượt -> Người đánh cuối được mở vòng mới
+          const activeRemaining = App.players.filter(p => !st.passedIds.includes(p.id));
+          if (activeRemaining.length <= 1) {
+            const leaderIdx = st.lastPlayByIdx !== null ? st.lastPlayByIdx : this.findNextActiveTurnIdx(st.turnIdx, []);
+            st.turnIdx = leaderIdx;
+            st.tableCards = [];
+            st.tableCombo = null;
+            st.passedIds = [];
+            st.statusText = `${turnP.name} bỏ lượt, ${App.players[leaderIdx].name} đánh tự do.`;
+          } else {
+            const nextIdx = this.findNextActiveTurnIdx(st.turnIdx, st.passedIds);
+            st.turnIdx = nextIdx;
+            st.statusText = `${turnP.name} bỏ lượt. Tới lượt ${App.players[nextIdx].name}!`;
+          }
+
+          this.broadcastTienLenUpdate('tap', actorId);
+        }
+      },
+
+      broadcastTienLenUpdate(sound, lastActorId) {
+        if (App.mode === 'online') {
+          // Gửi bài cập nhật riêng cho từng người chơi bảo mật tuyệt đối
+          App.players.forEach(p => {
+            App.sendToPeer(p.id, {
+              type: 'GAME_SYNC',
+              payload: {
+                state: this.state,
+                myHand: this.hostAllHands[p.id],
+                sound
+              }
+            });
+          });
+        } else {
+          // Chế độ 1 máy: chuyển bài sang người tới lượt kèm màn hình che Pass-Shield
+          this.selectedCodes = [];
+          this.hintIdx = -1;
+          const nextP = App.players[this.state.turnIdx];
+          this.myHand = [...(this.hostAllHands[nextP.id] || [])];
+          SoundFX.play(sound);
+          this.render();
+
+          if (this.state.winnerId) {
+            this.showWinPopup();
+          } else if (nextP.id !== lastActorId) {
+            App.showPassShield(nextP.name, this.state.statusText, () => {
+              this.render();
+            });
+          }
+        }
+      },
+
+      onClientSync(payload) {
+        this.state = payload.state;
+        this.hintIdx = -1;
+        if (payload.myHand) {
+          this.myHand = payload.myHand;
+        }
+        this.selectedCodes = this.selectedCodes.filter(c => this.myHand.includes(c));
+        SoundFX.play(payload.sound || 'tap');
+        this.render();
+
+        if (this.state.winnerId) {
+          this.showWinPopup();
+        }
+      },
+
+      showWinPopup() {
+        const w = App.players.find(p => p.id === this.state.winnerId);
+        const left = p => this.state.handsCount[p.id];
+        GameEngine.announceWinner(`${w.name} về nhất!`,
+          UI.rank([...App.players].sort((a, b) => left(a) - left(b)).map(p => [p, left(p) ? `Còn ${left(p)} lá` : 'Hết bài'])), [w.id]);
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+</body>
+</html>
