@@ -730,7 +730,7 @@
     const GAME_OPTIONS = {
       find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
       memory: { key: 'size', label: 'Số thẻ', def: 24, choices: [[12, '12'], [16, '16'], [24, '24']] },
-      sudoku: { key: 'givens', label: 'Số cho sẵn', def: 22, choices: [[28, '28'], [24, '24'], [22, '22']] },
+      sudoku: { key: 'givens', label: 'Độ khó', def: 22, choices: [[28, 'Vừa'], [24, 'Khó'], [22, 'Rất khó']] },
       tienlen: { key: 'hints', label: 'Nút gợi ý cho cả hai', choices: [[false, 'Tắt'], [true, 'Bật']] }
     };
 
@@ -1517,7 +1517,7 @@
         it.changedBy = null;
         if (!p || p.id === this.myId || this.mode !== 'online') return;
         const opt = GAME_OPTIONS[it.gameId], c = opt.choices.find(x => x[0] === it.options[opt.key]);
-        showToast(`${p.name} vừa chọn: ${it.gameId === 'memory' ? c[1] + ' thẻ' : it.gameId === 'sudoku' ? c[1] + ' số cho sẵn' : opt.key === 'maxNum' ? c[1] : 'gợi ý ' + c[1].toLowerCase()}`);
+        showToast(`${p.name} vừa chọn: ${it.gameId === 'memory' ? c[1] + ' thẻ' : it.gameId === 'sudoku' ? 'mức ' + c[1].toLowerCase() : opt.key === 'maxNum' ? c[1] : 'gợi ý ' + c[1].toLowerCase()}`);
       },
 
       syncIntro() {
@@ -3458,10 +3458,11 @@
         return n;
       }
 
-      // Có giải được bằng suy luận (không phải đoán) không
+      // Độ khó khi suy luận: 0 = phải đoán, 1 = chỉ cần cách cơ bản (ô hoặc số chỉ còn một chỗ),
+      // 2 = có lúc phải dùng số bị khóa hoặc cặp số mới đi tiếp được
       function logical(given) {
         const c = new Array(81).fill(1022), done = new Array(81).fill(false);
-        let left = 81, moved = false;
+        let left = 81, moved = false, level = 1;
         const put = (i, d) => { done[i] = true; c[i] = 0; left--; for (const p of PEERS[i]) c[p] &= ~(1 << d); };
         const drop = (i, m) => { if (c[i] & m) { c[i] &= ~m; moved = true; } };
         given.forEach((d, i) => { if (d) put(i, d); });
@@ -3474,6 +3475,7 @@
             if (k === 1) { put(at, d); moved = true; }
           }
           if (moved) continue;
+          level = 2;
           // Số bị khóa trong phần giao của khối với hàng/cột
           for (let b = 18; b < 27; b++) for (let l = 0; l < 18; l++) {
             const inB = UNITS[b].filter(i => l < 9 ? ROW[i] === l : COL[i] === l - 9);
@@ -3492,13 +3494,13 @@
             const rest = u.reduce((s, i, k) => k === a || k === e ? s : s | c[i], 0), hid = c[u[a]] & c[u[e]] & ~rest;
             if (BITS[hid] === 2) { drop(u[a], ~hid & 1022); drop(u[e], ~hid & 1022); }
           }
-          if (!moved) return false;
+          if (!moved) return 0;
         }
-        return true;
+        return level;
       }
 
       // Một lần thử: bỏ dần số tới khi còn đúng want số. Trả về bảng, hoặc null nếu bảng này không bỏ thêm được
-      function attempt(want, rnd = Math.random) {
+      function attempt(want, level, rnd = Math.random) {
         const sol = new Array(81).fill(0);
         solve(sol, 1, sol, rnd);
         const g = sol.slice();
@@ -3510,7 +3512,7 @@
           if (solve(g, 2) !== 1) { g[i] = d; continue; }
           if (--n === want) break;
         }
-        return { given: g, sol, n, ok: n === want && logical(g) };
+        return { given: g, sol, n, ok: n === want && logical(g) === level };
       }
       return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt };
     })();
@@ -3547,15 +3549,15 @@
         this.keyFn = null;
       },
 
-      // Tạo bảng ngẫu nhiên theo từng nhịp ngắn để màn hình không đứng; tối đa 4 giây thì lấy bảng tốt nhất đã có
+      // Tạo bảng ngẫu nhiên theo từng nhịp ngắn để màn hình không đứng; tối đa 6 giây thì lấy bảng tốt nhất đã có
       generate(want, t0, best) {
         const slice = performance.now();
         do {
-          let r = SudokuGen.attempt(want);
+          const r = SudokuGen.attempt(want, want === 28 ? 1 : 2);
           if (r.ok) return this.begin(r);
           if ((!best || r.n < best.n) && SudokuGen.logical(r.given)) best = r;
         } while (performance.now() - slice < 40);
-        if (performance.now() - t0 > 4000 && best) return this.begin(best);
+        if (performance.now() - t0 > 6000 && best) return this.begin(best);
         this.timer = setTimeout(() => this.generate(want, t0, best), 0);
       },
 

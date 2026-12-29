@@ -59,7 +59,7 @@ flowchart LR
 - **Hidden information stays hidden.** In tiến lên and lật hình, the guest receives only the cards or pictures they are allowed to see.
 - **Seeded randomness.** Boards are generated from one shared number, so both devices draw the same board without sending it.
 - **Reconnection without losing the match.** A heartbeat spots dead connections, and a per-room identity token restores the player's seat and the latest state.
-- **Sudoku generated on the device.** Every match gets a new random grid with as few as 22 givens, checked to have one solution that can be reached by logic rather than guessing.
+- **Sudoku generated on the device.** Every match gets a new random grid with as few as 22 givens, checked to have one solution that needs no guessing. Difficulty is graded by the reasoning required, not only by the number of givens.
 - **Host migration.** When the host leaves or stays offline too long, the other device reclaims the same room code. A returning host rejoins as the second player.
 - **Drawn in code.** Pieces, boards and icons are SVG or CSS, and sounds come from Web Audio, so play needs no image or audio downloads.
 - **Accessible.** Keyboard operable, labelled for screen readers, and respects reduced-motion settings.
