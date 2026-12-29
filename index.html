@@ -5,9 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Hôm nay chơi gì?</title>
-  <meta name="description" content="8 trò cho hai người: cờ caro, cờ vua, ô ăn quan, bài tiến lên... Chơi ngay trên trình duyệt, không cần tài khoản." />
+  <meta name="description" content="9 trò cho hai người: cờ caro, cờ vua, ô ăn quan, bài tiến lên... Chơi ngay trên trình duyệt, không cần tài khoản." />
   <meta property="og:title" content="Hôm nay chơi gì? Vào phòng với mình nhé" />
-  <meta property="og:description" content="8 trò chơi cho hai người. Bấm vào là chơi, không cần tài khoản." />
+  <meta property="og:description" content="9 trò chơi cho hai người. Bấm vào là chơi, không cần tài khoản." />
   <meta name="author" content="HongAnhTran" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://honganhtran.github.io/hom-nay-choi-gi/" />
@@ -122,14 +122,15 @@
 
     /* ===== THẺ GAME ===== */
     .games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .game { display: flex; align-items: center; gap: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; min-height: 68px; padding: 6px; text-align: left; }
-    .game .art { width: 56px; height: 56px; flex: none; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); }
+    .game { display: flex; align-items: center; gap: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; min-height: 60px; padding: 5px; text-align: left; }
+    .game .art { width: 50px; height: 50px; flex: none; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); }
     .game b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+    @media (max-width: 999px) { .game:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); } }
     .game.off { opacity: .55; }
-    @media (max-width: 350px) { .game { gap: 8px; } .game .art { width: 50px; height: 50px; } .game b { font-size: 14px; } }
-    /* Máy tính: đủ chỗ nên để hình lớn, 4 trò một hàng */
+    @media (max-width: 350px) { .game { gap: 8px; } .game .art { width: 46px; height: 46px; } .game b { font-size: 14px; } }
+    /* Máy tính: đủ chỗ nên để hình lớn, 3 trò một hàng */
     @media (min-width: 1000px) {
-      .games { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
       .game { flex-direction: column; gap: 10px; padding: 14px 10px 12px; }
       .game .art { width: 104px; height: 104px; border-radius: 14px; }
       .game b { flex: none; }
@@ -246,6 +247,25 @@
     @keyframes flip { from { transform: rotateY(88deg); } }
     .status.two { min-height: 42px; }
     .under { min-height: 46px; } .under:empty { min-height: 0; }
+
+    /* Sudoku */
+    .sudoku { display: grid; grid-template-columns: repeat(9, 1fr); background: #fff; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; margin: 0 -8px; user-select: none; }
+    .sudoku.wait { opacity: .35; }
+    .su { aspect-ratio: 1; min-width: 0; padding: 0; font-size: clamp(18px, 5.6vw, 27px); font-weight: 600; line-height: 1; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; place-items: center; }
+    .su:nth-child(3n) { border-right-color: var(--ink); } .su:nth-child(9n) { border-right: 0; }
+    .su:nth-child(n+19):nth-child(-n+27), .su:nth-child(n+46):nth-child(-n+54) { border-bottom-color: var(--ink); } .su:nth-child(n+73) { border-bottom: 0; }
+    .su.given { font-weight: 700; background: #faf0f3; }
+    .su.near { background: #fdeaf0; } .su.same { background: #ffe7a8; } .su.sel { background: var(--mark); }
+    .su:focus-visible { outline-offset: -3px; box-shadow: none; }
+    .su.last { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+    .su.flash { animation: flash .9s ease-out; }
+    @keyframes flash { 30% { background: var(--mark); } }
+    .su small { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; height: 100%; padding: 1px; }
+    .su small i { font: 500 clamp(9px, 2.5vw, 12px)/1 inherit; font-size: clamp(9px, 2.5vw, 12px); line-height: 1; font-style: normal; font-weight: 500; color: var(--ink-2); display: grid; place-items: center; }
+    .digits { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 0 -8px; }
+    .digits .btn { padding: 0; min-height: 48px; font-size: 21px; } .digits .pencil { color: var(--ink-2); font-size: 16px; border-style: dashed; }
+    .status.one { font-size: 14px; }
+    #screen-game { margin-bottom: -20px; }
 
     /* Đoán mật mã */
     .slots { display: flex; justify-content: center; gap: 10px; }
@@ -576,6 +596,8 @@
           `<rect x="${x}" y="${y}" width="23" height="23" rx="4" fill="${k === 'F' ? '#f3bccd' : '#fff'}" stroke="#e6b5c5" stroke-width="1.2"/>`
             + (k === 'F' ? `<g transform="translate(${x + 2} ${y + 1.5}) scale(.82)">${FLAG}</g>` : k === 'M' ? `<g transform="translate(${x + 2} ${y + 2}) scale(.79)">${MINE}</g>`
               : T(x + 11.5, y + 12, 16, k, k === '1' ? '#3a66b5' : '#1d7d54'))).join('')],
+        sudoku: ['#fff', () => '<path d="M24 8v48M40 8v48M8 24h48M8 40h48" stroke="#e6b5c5" stroke-width="1.5"/><rect x="8" y="8" width="48" height="48" rx="5" stroke="#46192d" stroke-width="2.4"/><rect x="41" y="25" width="14" height="14" fill="#ffe7a8"/>'
+          + T(16, 17, 13, 5) + T(48, 17, 13, 9, '#3a66b5') + T(32, 33, 13, 7) + T(16, 49, 13, 2, '#d02f69') + T(48, 49, 13, 4)],
         chess: ['#fdf3f6', () => `<path d="M32 0h32v32H32zM0 32h32v32H0z" fill="#dfa3b7"/><g transform="translate(1 1) scale(.67)">${chessPiece('b', 'k')}</g><g transform="translate(33 32) scale(.67)">${chessPiece('w', 'n')}</g>`],
         tienlen: ['#a34468', () => {
           const card = (a, red, n, big) => `<g transform="rotate(${a} 32 62)" fill="${red ? '#c8262c' : '#46192d'}"><rect x="19.5" y="13" width="25" height="37" rx="4" fill="#fff" stroke="#d9a9ba" stroke-width="1.2"/><text x="${big ? 23 : 22.5}" y="${big ? 27 : 25}" font-size="${big ? 14 : 12}" font-weight="700">${n}</text>${big ? '<path d="M33.5 45c-9-6-8.5-12-4.5-12.5 2.5-.3 4 1.5 4.5 3 .5-1.5 2-3.3 4.5-3 4 .5 4.5 6.5-4.5 12.5z"/>' : ''}</g>`;
@@ -687,6 +709,12 @@
           <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
           <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
           <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
+      { id: 'sudoku', title: 'Sudoku', kind: 'Cùng giải một bảng, giành nhau từng ô.', minP: 2, maxP: 2,
+        rules: online => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9.</p>
+          <ul><li><b>Điền đúng:</b> 1 điểm, ô mang màu của bạn.</li>
+          <li><b>Khép kín</b> một hàng, cột hoặc khối: thêm 3 điểm. Coi chừng dọn cỗ cho người kia!</li>
+          <li><b>Điền sai:</b> trừ 1 điểm${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li></ul>
+          <p>${online ? 'Hai người điền cùng lúc, không chờ lượt. Ghi nháp chỉ mình bạn thấy. Cả hai cùng bấm Bí quá thì mở một ô.' : 'Hai người thay nhau, mỗi lượt điền một ô.'}</p>` },
       { id: 'chess', title: 'Cờ vua', kind: 'Luật quốc tế, có gợi ý ô đi được.', minP: 2, maxP: 2,
         rules: `<p>Chạm vào quân của bạn, các ô đi được sẽ hiện chấm xanh. Chạm ô đó để đi.</p>
           <ul><li>Có nhập thành và bắt tốt qua đường.</li><li>Tốt đi tới hàng cuối tự phong Hậu.</li><li>Vua bị chiếu sẽ có nền đỏ.</li></ul>` },
@@ -702,6 +730,7 @@
     const GAME_OPTIONS = {
       find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
       memory: { key: 'size', label: 'Số thẻ', def: 24, choices: [[12, '12'], [16, '16'], [24, '24']] },
+      sudoku: { key: 'givens', label: 'Số cho sẵn', def: 22, choices: [[28, '28'], [24, '24'], [22, '22']] },
       tienlen: { key: 'hints', label: 'Nút gợi ý cho cả hai', choices: [[false, 'Tắt'], [true, 'Bật']] }
     };
 
@@ -1488,7 +1517,7 @@
         it.changedBy = null;
         if (!p || p.id === this.myId || this.mode !== 'online') return;
         const opt = GAME_OPTIONS[it.gameId], c = opt.choices.find(x => x[0] === it.options[opt.key]);
-        showToast(`${p.name} vừa chọn: ${it.gameId === 'memory' ? c[1] + ' thẻ' : opt.key === 'maxNum' ? c[1] : 'gợi ý ' + c[1].toLowerCase()}`);
+        showToast(`${p.name} vừa chọn: ${it.gameId === 'memory' ? c[1] + ' thẻ' : it.gameId === 'sudoku' ? c[1] + ' số cho sẵn' : opt.key === 'maxNum' ? c[1] : 'gợi ý ' + c[1].toLowerCase()}`);
       },
 
       syncIntro() {
@@ -3379,6 +3408,321 @@
         };
         slide(A, dx, dy, 1);
         slide(B, -dx, -dy, -1);
+      }
+    };
+
+    /* ============================================================================
+     * SUDOKU TRANH Ô: máy chủ phòng tự tạo bảng ngẫu nhiên, hai người cùng giải một bảng
+     * ============================================================================ */
+    const SudokuGen = (() => {
+      const box = i => Math.floor(i / 27) * 3 + Math.floor(i % 9 / 3);
+      const UNITS = [];
+      for (let u = 0; u < 9; u++) {
+        UNITS[u] = Array.from({ length: 9 }, (_, k) => u * 9 + k);
+        UNITS[9 + u] = Array.from({ length: 9 }, (_, k) => k * 9 + u);
+        UNITS[18 + u] = Array.from({ length: 81 }, (_, i) => i).filter(i => box(i) === u);
+      }
+      const ROW = [], COL = [], BOX = [], PEERS = [], BITS = new Uint8Array(1024);
+      for (let i = 0; i < 81; i++) {
+        ROW[i] = Math.floor(i / 9); COL[i] = i % 9; BOX[i] = box(i);
+        PEERS[i] = [...new Set([...UNITS[ROW[i]], ...UNITS[9 + COL[i]], ...UNITS[18 + BOX[i]]])].filter(j => j !== i);
+      }
+      for (let m = 1; m < 1024; m++) BITS[m] = BITS[m >> 1] + (m & 1);
+      const low = m => 31 - Math.clz32(m & -m);
+
+      // Đếm lời giải (dừng ở limit); out nhận lời giải cuối cùng tìm được
+      function solve(board, limit, out, rnd) {
+        const b = board.slice(), r = new Int32Array(9), c = new Int32Array(9), x = new Int32Array(9);
+        for (let i = 0; i < 81; i++) if (b[i]) { const m = 1 << b[i]; r[ROW[i]] |= m; c[COL[i]] |= m; x[BOX[i]] |= m; }
+        let n = 0;
+        const go = () => {
+          let at = -1, mask = 0, least = 10;
+          for (let i = 0; i < 81; i++) if (!b[i]) {
+            const m = 1022 & ~(r[ROW[i]] | c[COL[i]] | x[BOX[i]]), k = BITS[m];
+            if (k < least) { least = k; at = i; mask = m; if (k < 2) break; }
+          }
+          if (at < 0) { n++; if (out) for (let i = 0; i < 81; i++) out[i] = b[i]; return n >= limit; }
+          let ds = [];
+          for (let m = mask; m; m &= m - 1) ds.push(low(m));
+          if (rnd) ds = seededShuffle(ds, rnd);
+          for (const d of ds) {
+            const m = 1 << d;
+            b[at] = d; r[ROW[at]] |= m; c[COL[at]] |= m; x[BOX[at]] |= m;
+            const stop = go();
+            b[at] = 0; r[ROW[at]] &= ~m; c[COL[at]] &= ~m; x[BOX[at]] &= ~m;
+            if (stop) return true;
+          }
+          return false;
+        };
+        go();
+        return n;
+      }
+
+      // Có giải được bằng suy luận (không phải đoán) không
+      function logical(given) {
+        const c = new Array(81).fill(1022), done = new Array(81).fill(false);
+        let left = 81, moved = false;
+        const put = (i, d) => { done[i] = true; c[i] = 0; left--; for (const p of PEERS[i]) c[p] &= ~(1 << d); };
+        const drop = (i, m) => { if (c[i] & m) { c[i] &= ~m; moved = true; } };
+        given.forEach((d, i) => { if (d) put(i, d); });
+        while (left) {
+          moved = false;
+          for (let i = 0; i < 81; i++) if (!done[i] && BITS[c[i]] === 1) { put(i, low(c[i])); moved = true; }
+          for (const u of UNITS) for (let d = 1; d < 10; d++) {
+            let k = 0, at = 0;
+            for (const i of u) if (c[i] >> d & 1) { k++; at = i; }
+            if (k === 1) { put(at, d); moved = true; }
+          }
+          if (moved) continue;
+          // Số bị khóa trong phần giao của khối với hàng/cột
+          for (let b = 18; b < 27; b++) for (let l = 0; l < 18; l++) {
+            const inB = UNITS[b].filter(i => l < 9 ? ROW[i] === l : COL[i] === l - 9);
+            if (!inB.length) continue;
+            const both = inB.reduce((m, i) => m | c[i], 0);
+            const outB = UNITS[b].filter(i => !inB.includes(i)), outL = UNITS[l].filter(i => !inB.includes(i));
+            const mB = outB.reduce((m, i) => m | c[i], 0), mL = outL.reduce((m, i) => m | c[i], 0);
+            outL.forEach(i => drop(i, both & ~mB));
+            outB.forEach(i => drop(i, both & ~mL));
+          }
+          if (moved) continue;
+          // Cặp số
+          for (const u of UNITS) for (let a = 0; a < 9; a++) for (let e = a + 1; e < 9; e++) {
+            const m = c[u[a]] | c[u[e]];
+            if (c[u[a]] && c[u[e]] && BITS[m] === 2) u.forEach((i, k) => { if (k !== a && k !== e) drop(i, m); });
+            const rest = u.reduce((s, i, k) => k === a || k === e ? s : s | c[i], 0), hid = c[u[a]] & c[u[e]] & ~rest;
+            if (BITS[hid] === 2) { drop(u[a], ~hid & 1022); drop(u[e], ~hid & 1022); }
+          }
+          if (!moved) return false;
+        }
+        return true;
+      }
+
+      // Một lần thử: bỏ dần số tới khi còn đúng want số. Trả về bảng, hoặc null nếu bảng này không bỏ thêm được
+      function attempt(want, rnd = Math.random) {
+        const sol = new Array(81).fill(0);
+        solve(sol, 1, sol, rnd);
+        const g = sol.slice();
+        let n = 81;
+        for (const i of seededShuffle([...sol.keys()], rnd)) {
+          const d = g[i];
+          // Bỏ được số này không? Thử các số khác vào ô đó: nếu có lời giải nào nữa thì phải giữ lại
+          g[i] = 0;
+          if (solve(g, 2) !== 1) { g[i] = d; continue; }
+          if (--n === want) break;
+        }
+        return { given: g, sol, n, ok: n === want && logical(g) };
+      }
+      return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt };
+    })();
+
+    GameEngine.modules.sudoku = {
+      LOCK_MS: 5000,
+      timer: null,
+      keyFn: null,
+
+      prepareHostInitData(seed, customInit = {}) { return { givens: customInit.givens || 22 }; },
+
+      init(stage, seed, initData) {
+        const givens = [28, 24, 22].includes(initData.givens) ? initData.givens : 22;
+        this.cleanup();
+        this.options = { givens };
+        this.sel = null;
+        this.noteMode = false;
+        this.notes = {};          // nháp chỉ nằm trên máy này
+        this.lockEnd = 0;
+        this.flash = [];
+        this.sol = null;          // lời giải chỉ có ở máy chủ phòng
+        this.lockUntil = [0, 0];
+        this.state = { ready: false, v: Array(81).fill(0), by: Array(81).fill(null), scores: [0, 0], stuck: [false, false], turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, over: false };
+        this.keyFn = e => this.onKey(e);
+        document.addEventListener('keydown', this.keyFn);
+        this.render();
+        if (App.isHost) this.timer = setTimeout(() => this.generate(givens, performance.now(), null), 30);
+      },
+
+      cleanup() {
+        clearTimeout(this.timer);
+        clearInterval(this.lockTimer);
+        if (this.keyFn) document.removeEventListener('keydown', this.keyFn);
+        this.keyFn = null;
+      },
+
+      // Tạo bảng ngẫu nhiên theo từng nhịp ngắn để màn hình không đứng; tối đa 4 giây thì lấy bảng tốt nhất đã có
+      generate(want, t0, best) {
+        const slice = performance.now();
+        do {
+          let r = SudokuGen.attempt(want);
+          if (r.ok) return this.begin(r);
+          if ((!best || r.n < best.n) && SudokuGen.logical(r.given)) best = r;
+        } while (performance.now() - slice < 40);
+        if (performance.now() - t0 > 4000 && best) return this.begin(best);
+        this.timer = setTimeout(() => this.generate(want, t0, best), 0);
+      },
+
+      begin({ given, sol }) {
+        this.sol = sol;
+        const st = this.state;
+        st.v = given.slice();
+        st.by = given.map(d => d ? -1 : null); // -1: cho sẵn, 0/1: người điền, 2: gợi ý
+        st.ready = true;
+        this.sync({ type: 'start' });
+      },
+
+      onHostAction(actorId, msg) {
+        const st = this.state, who = App.players.findIndex(p => p.id === actorId);
+        if (who < 0 || !st.ready || st.over) return;
+        const local = App.mode === 'local';
+        if (local && who !== st.turnIdx) return;
+
+        if (msg.type === 'FILL') {
+          const { i, d } = msg;
+          if (!Number.isInteger(i) || i < 0 || i > 80 || !(d >= 1 && d <= 9) || st.by[i] !== null) return;
+          if (!local && Date.now() < this.lockUntil[who]) return;
+          if (this.sol[i] !== d) {
+            st.scores[who]--;
+            this.lockUntil[who] = Date.now() + this.LOCK_MS - 300;
+            if (local) st.turnIdx = 1 - who;
+            return this.sync({ type: 'bad', who, i });
+          }
+          const units = this.fill(i, who);
+          const gain = 1 + 3 * units.length;
+          st.scores[who] += gain;
+          if (local) st.turnIdx = 1 - who;
+          return this.sync({ type: 'ok', who, i, gain, units });
+        }
+
+        if (msg.type === 'STUCK') {
+          st.stuck[who] = !!msg.on;
+          if (!local && !(st.stuck[0] && st.stuck[1])) return this.sync({ type: 'stuck', who });
+          // Cả hai cùng bí: mở ô dễ suy ra nhất, không ai được điểm
+          let at = -1, least = 10;
+          st.by.forEach((b, i) => {
+            if (b !== null) return;
+            const used = new Set(SudokuGen.PEERS[i].map(p => st.v[p]));
+            const k = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(x => !used.has(x)).length;
+            if (k < least) { least = k; at = i; }
+          });
+          this.sync({ type: 'hint', i: at, units: this.fill(at, 2) });
+        }
+      },
+
+      // Ghi số vào bảng, trả về các hàng/cột/khối vừa đủ 9 số
+      fill(i, who) {
+        const st = this.state;
+        st.v[i] = this.sol[i];
+        st.by[i] = who;
+        st.stuck = [false, false];
+        st.over = st.by.every(b => b !== null);
+        return SudokuGen.UNITS.map((u, k) => k).filter(k => SudokuGen.UNITS[k].includes(i) && SudokuGen.UNITS[k].every(c => st.by[c] !== null));
+      },
+
+      sync(ev) {
+        const payload = { state: this.state, ev };
+        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload });
+        this.applySync(payload);
+      },
+      onClientSync(payload) { this.applySync(payload); },
+
+      applySync({ state, ev }) {
+        const st = this.state = state;
+        this.ev = ev;
+        const meIdx = App.mode === 'local' ? -1 : App.players.findIndex(p => p.id === App.myId);
+        if (ev.type === 'ok' || ev.type === 'hint') {
+          delete this.notes[ev.i];
+          SudokuGen.PEERS[ev.i].forEach(p => { if (this.notes[p]) this.notes[p] &= ~(1 << st.v[ev.i]); });
+          this.flash = ev.units.flatMap(k => SudokuGen.UNITS[k]);
+        }
+        if (ev.type === 'bad' && ev.who === meIdx) this.startLock();
+        if (ev.type === 'bad' && navigator.vibrate) navigator.vibrate(ev.who === meIdx ? 120 : 0);
+        SoundFX.play({ ok: ev.units && ev.units.length ? 'score' : 'tap', bad: 'error', hint: 'turn', start: 'turn' }[ev.type] || 'tap');
+        this.render();
+        this.flash = [];
+        if (!st.over) return;
+        const [s0, s1] = st.scores, [p0, p1] = App.players;
+        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
+        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + ' điểm'], [p1, s1 + ' điểm']]), w ? [w.id] : []);
+      },
+
+      startLock() {
+        this.lockEnd = Date.now() + this.LOCK_MS;
+        clearInterval(this.lockTimer);
+        this.lockTimer = setInterval(() => {
+          if (Date.now() >= this.lockEnd) clearInterval(this.lockTimer);
+          this.render();
+        }, 500);
+      },
+
+      locked() { return Date.now() < this.lockEnd; },
+      actor() { return App.mode === 'local' ? App.players[this.state.turnIdx].id : App.myId; },
+
+      select(i) { this.sel = i; this.render(); },
+
+      press(d) {
+        const st = this.state, i = this.sel;
+        if (!st.ready || st.over) return;
+        if (i === null) return showToast('Chạm một ô trống trước đã.');
+        if (st.by[i] !== null) return;
+        if (this.noteMode) {
+          SoundFX.play('tap');
+          this.notes[i] = (this.notes[i] || 0) ^ (1 << d);
+          return this.render();
+        }
+        if (this.locked()) return;
+        App.sendGameAction({ type: 'FILL', i, d }, this.actor());
+      },
+
+      toggleNote() { SoundFX.play('tap'); this.noteMode = !this.noteMode; this.render(); },
+
+      askHint() {
+        const me = App.players.findIndex(p => p.id === this.actor());
+        App.sendGameAction({ type: 'STUCK', on: App.mode === 'local' || !this.state.stuck[me] }, this.actor());
+      },
+
+      onKey(e) {
+        if ($('modal').open || e.ctrlKey || e.metaKey || e.altKey) return;
+        const step = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (e.key >= '1' && e.key <= '9') this.press(+e.key);
+        else if (step) this.select(this.sel === null ? 40 : (this.sel + step + 81) % 81);
+        else if (e.key.toLowerCase() === 'n') this.toggleNote();
+        else return;
+        e.preventDefault();
+      },
+
+      statusText() {
+        const st = this.state, ev = this.ev, local = App.mode === 'local';
+        if (!st.ready) return 'Đang tạo bảng mới...';
+        if (st.over) return 'Đã điền hết bảng';
+        if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ 1 điểm.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
+        const name = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
+        let s = '';
+        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${ev.units.length ? ', khép được ' + (ev.units.length > 1 ? ev.units.length + ' vùng' : ev.units[0] < 9 ? 'một hàng' : ev.units[0] < 18 ? 'một cột' : 'một khối') : ''}.`;
+        else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ 1 điểm.`;
+        else if (ev && ev.type === 'hint') s = 'Đã mở một ô gợi ý, không ai được điểm.';
+        else if (ev && ev.type === 'stuck' && st.stuck[ev.who]) s = UI.isMe(App.players[ev.who]) ? 'Đã báo bí, chờ người kia cũng bí mới mở gợi ý.' : `${name(ev.who)} đang bí. Bạn cũng bí thì bấm Bí quá.`;
+        return local ? `${s} ${UI.turnText(App.players[st.turnIdx])}` : s || 'Khép kín hàng, cột hoặc khối được thêm 3 điểm';
+      },
+
+      render() {
+        const st = this.state, M = 'GameEngine.modules.sudoku', G = SudokuGen;
+        const local = App.mode === 'local', sel = this.sel;
+        const near = sel === null ? [] : G.PEERS[sel], same = sel !== null ? st.v[sel] : 0;
+        const cells = st.v.map((d, i) => {
+          const by = st.by[i], note = this.notes[i];
+          const cls = ['su', by === -1 ? 'given' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
+            this.flash.includes(i) ? 'flash' : '', this.ev && this.ev.i === i && this.ev.type !== 'bad' ? 'last' : ''].join(' ');
+          const inner = d ? d : note ? `<small>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i>${note >> k & 1 ? k : ''}</i>`).join('')}</small>` : '';
+          return `<button class="${cls}" ${by === 0 || by === 1 ? `style="color:${colorOf(App.players[by])}"` : ''} aria-label="Hàng ${G.ROW[i] + 1} cột ${G.COL[i] + 1}, ${d || 'trống'}" onclick="${M}.select(${i})">${inner}</button>`;
+        }).join('');
+        const count = d => st.v.filter(x => x === d).length;
+        const off = !st.ready || st.over || (this.locked() && !this.noteMode);
+        const me = App.players.findIndex(p => p.id === App.myId), mineStuck = !local && st.stuck[me];
+        UI.stage(`
+          ${UI.seats(App.players.map((p, i) => ({ p, on: local && !st.over && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
+          <p class="status one">${this.statusText()}</p>
+          <div class="sudoku ${st.ready ? '' : 'wait'}">${cells}</div>
+          <div class="digits">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="btn ${this.noteMode ? 'pencil' : ''}" ${off || count(d) === 9 ? 'disabled' : ''} onclick="${M}.press(${d})">${d}</button>`).join('')}</div>
+          ${st.over ? '' : `<div class="row"><button class="btn sm grow ${this.noteMode ? 'on' : ''}" aria-pressed="${this.noteMode}" onclick="${M}.toggleNote()">${this.noteMode ? 'Đang ghi nháp' : 'Ghi nháp'}</button>
+            <button class="btn sm grow ${mineStuck ? 'on' : ''}" ${st.ready ? '' : 'disabled'} onclick="${M}.askHint()">${local ? 'Mở một ô' : mineStuck ? 'Thôi, tự giải' : 'Bí quá'}</button></div>`}`);
       }
     };
 
