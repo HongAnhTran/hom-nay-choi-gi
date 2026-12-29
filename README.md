@@ -1,14 +1,14 @@
 **Tiếng Việt** | [English](README.en.md)
 
-![Hôm nay chơi gì? 9 trò chơi cho hai người](docs/cover.png)
+![Hôm nay chơi gì? 10 trò chơi cho hai người](docs/cover.png)
 
 # Hôm nay chơi gì?
 
-9 trò chơi cho hai người, chạy ngay trên trình duyệt điện thoại. Một người tạo phòng, gửi link qua Zalo hoặc Messenger, người kia bấm vào là chơi. Không cài đặt, không tài khoản, không quảng cáo.
+10 trò chơi cho hai người, chạy ngay trên trình duyệt điện thoại. Một người tạo phòng, gửi link qua Zalo hoặc Messenger, người kia bấm vào là chơi. Không cài đặt, không tài khoản, không quảng cáo.
 
-**[Chơi thử →](https://honganhtran.github.io/hom-nay-choi-gi/)** Không có ai chơi cùng lúc này? Chọn "Chơi chung trên máy này" để xem cả 9 trò.
+**[Chơi thử →](https://honganhtran.github.io/hom-nay-choi-gi/)** Không có ai chơi cùng lúc này? Chọn "Chơi chung trên máy này" để xem cả 10 trò.
 
-## 9 trò chơi
+## 10 trò chơi
 
 | Tên trong game | Cách chơi |
 | --- | --- |
@@ -19,10 +19,11 @@
 | **Đoán mật mã** | Suy luận ra 4 chữ số từ các lần đoán. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
+| **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
 | **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 | **Tiến lên** | Đánh hết bài trước là thắng, có chặt heo. |
 
-![Màn hình của 9 trò chơi](docs/games.png)
+![Màn hình của 10 trò chơi](docs/games.png)
 
 ## Vào chơi trong ba bước
 
@@ -59,7 +60,7 @@ flowchart LR
 - **Che thông tin mật.** Trong Tiến lên và Lật hình, máy khách chỉ nhận những lá bài hoặc hình mà mình được phép thấy. Lời giải Sudoku cũng chỉ nằm trên máy chủ phòng.
 - **Cùng một hạt giống ngẫu nhiên.** Bàn chơi được sinh từ một con số chung, nên hai máy tự vẽ ra cùng một bàn mà không phải gửi cả bàn qua mạng.
 - **Nối lại không mất ván.** Kiểm tra kết nối định kỳ, mỗi người có mã nhận diện riêng cho phòng, vào lại là nhận trạng thái mới nhất.
-- **Tạo bảng Sudoku ngay trên máy.** Mỗi ván app tự sinh một bảng ngẫu nhiên chỉ có 22 số cho sẵn, kiểm tra chỉ có một lời giải và không cần đoán. Độ khó dựa trên kiểu suy luận phải dùng, không chỉ dựa vào số ô cho sẵn.
+- **Đề bài tự sinh ngay trên máy.** Bộ ba kiểm soát số bộ có sẵn trên bàn theo từng mức khó. Với Sudoku, mỗi ván app tự sinh một bảng ngẫu nhiên chỉ có 22 số cho sẵn, kiểm tra chỉ có một lời giải và không cần đoán. Độ khó dựa trên kiểu suy luận phải dùng, không chỉ dựa vào số ô cho sẵn.
 - **Chuyển quyền chủ phòng.** Khi chủ phòng rời đi hoặc mất kết nối quá lâu, máy còn lại nhận lại đúng mã phòng. Chủ cũ quay lại sẽ tự vào như người chơi thứ hai.
 - **Hình vẽ bằng mã.** Quân cờ, bàn chơi và biểu tượng là SVG hoặc CSS; âm thanh tạo bằng Web Audio. Không có file ảnh hay nhạc nào phải tải khi chơi.
 - **Dễ tiếp cận.** Dùng được bằng bàn phím, có nhãn cho trình đọc màn hình và tôn trọng cài đặt giảm chuyển động.

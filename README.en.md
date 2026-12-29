@@ -1,10 +1,10 @@
 [Tiếng Việt](README.md) | **English**
 
-![Hôm nay chơi gì? Nine games for two](docs/cover.png)
+![Hôm nay chơi gì? Ten games for two](docs/cover.png)
 
 # Hôm nay chơi gì? ("What shall we play today?")
 
-Nine two-player games that run in a phone browser. One person creates a room and shares a link; the other taps it and plays. No install, no account, no ads.
+Ten two-player games that run in a phone browser. One person creates a room and shares a link; the other taps it and plays. No install, no account, no ads.
 
 **[Play it →](https://honganhtran.github.io/hom-nay-choi-gi/)** The interface is in Vietnamese. On your own? Choose "Chơi chung trên máy này" (play on this device) to look around.
 
@@ -19,10 +19,11 @@ Nine two-player games that run in a phone browser. One person creates a room and
 | **Đoán mật mã** | Crack the code | Bulls and cows: deduce a secret four-digit code. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells and bonus points. |
+| **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
 | **Cờ vua** | Chess | Chess with full international rules and move hints. |
 | **Tiến lên** | Moving forward | Vietnam's most popular card game: be first to play every card. |
 
-![Screens of all nine games](docs/games.png)
+![Screens of all ten games](docs/games.png)
 
 ## Three steps to a match
 
@@ -59,7 +60,7 @@ flowchart LR
 - **Hidden information stays hidden.** In tiến lên and lật hình, the guest receives only the cards or pictures they are allowed to see.
 - **Seeded randomness.** Boards are generated from one shared number, so both devices draw the same board without sending it.
 - **Reconnection without losing the match.** A heartbeat spots dead connections, and a per-room identity token restores the player's seat and the latest state.
-- **Sudoku generated on the device.** Every match gets a new random grid with as few as 22 givens, checked to have one solution that needs no guessing. Difficulty is graded by the reasoning required, not only by the number of givens.
+- **Puzzles generated on the device.** Bộ ba controls how many valid trios are on the table at each level. In Sudoku, every match gets a new random grid with as few as 22 givens, checked to have one solution that needs no guessing. Difficulty is graded by the reasoning required, not only by the number of givens.
 - **Host migration.** When the host leaves or stays offline too long, the other device reclaims the same room code. A returning host rejoins as the second player.
 - **Drawn in code.** Pieces, boards and icons are SVG or CSS, and sounds come from Web Audio, so play needs no image or audio downloads.
 - **Accessible.** Keyboard operable, labelled for screen readers, and respects reduced-motion settings.

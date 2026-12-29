@@ -5,9 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Hôm nay chơi gì?</title>
-  <meta name="description" content="9 trò cho hai người: cờ caro, cờ vua, ô ăn quan, bài tiến lên... Chơi ngay trên trình duyệt, không cần tài khoản." />
+  <meta name="description" content="10 trò cho hai người: cờ caro, cờ vua, ô ăn quan, bài tiến lên... Chơi ngay trên trình duyệt, không cần tài khoản." />
   <meta property="og:title" content="Hôm nay chơi gì? Vào phòng với mình nhé" />
-  <meta property="og:description" content="9 trò chơi cho hai người. Bấm vào là chơi, không cần tài khoản." />
+  <meta property="og:description" content="10 trò chơi cho hai người. Bấm vào là chơi, không cần tài khoản." />
   <meta name="author" content="HongAnhTran" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://honganhtran.github.io/hom-nay-choi-gi/" />
@@ -128,12 +128,12 @@
     @media (max-width: 999px) { .game:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); } }
     .game.off { opacity: .55; }
     @media (max-width: 350px) { .game { gap: 8px; } .game .art { width: 46px; height: 46px; } .game b { font-size: 14px; } }
-    /* Máy tính: đủ chỗ nên để hình lớn, 3 trò một hàng */
+    /* Máy tính: đủ chỗ nên để hình lớn, 5 trò một hàng */
     @media (min-width: 1000px) {
-      .games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .games { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
       .game { flex-direction: column; gap: 10px; padding: 14px 10px 12px; }
-      .game .art { width: 104px; height: 104px; border-radius: 14px; }
-      .game b { flex: none; }
+      .game .art { width: 88px; height: 88px; border-radius: 12px; }
+      .game b { flex: none; text-align: center; }
     }
     .game:active { transform: translateY(1px); }
     @media (hover: hover) { .game:hover { border-color: var(--main); } .game:hover b { color: var(--main); } }
@@ -266,6 +266,19 @@
     .digits .btn { padding: 0; min-height: 48px; font-size: 21px; } .digits .pencil { color: var(--ink-2); font-size: 16px; border-style: dashed; }
     .status.one { font-size: 14px; }
     #screen-game { margin-bottom: -20px; }
+
+    /* Bộ ba */
+    .trio { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(58px, calc((100dvh - 300px) / var(--n) - 8px), 104px); gap: 8px; user-select: none; }
+    .trio.off { opacity: .5; }
+    .tri { background: #fff; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--line-2); min-width: 0; padding: 4px; display: grid; place-items: center; }
+    .tri svg { width: 100%; height: 100%; }
+    .tri.sel { box-shadow: 0 0 0 4px var(--mark); background: var(--mark-soft); }
+    .tri.hint { box-shadow: inset 0 0 0 4px var(--mark); }
+    .tri.got { box-shadow: 0 0 0 4px var(--c); }
+    .tri.turn { animation: flip .26s ease-out; }
+    .trio.demo { grid-auto-rows: 38px; margin-top: 4px; }
+    .ex { font-size: 14px; font-weight: 600; } .ex.ok { color: var(--green); } .ex.no { color: var(--red); }
+    .buzz:not(:disabled) { background: var(--c); border-color: var(--c); color: #fff; min-width: 0; overflow-wrap: anywhere; }
 
     /* Đoán mật mã */
     .slots { display: flex; justify-content: center; gap: 10px; }
@@ -598,6 +611,8 @@
               : T(x + 11.5, y + 12, 16, k, k === '1' ? '#3a66b5' : '#1d7d54'))).join('')],
         sudoku: ['#fff', () => '<path d="M24 8v48M40 8v48M8 24h48M8 40h48" stroke="#e6b5c5" stroke-width="1.5"/><rect x="8" y="8" width="48" height="48" rx="5" stroke="#46192d" stroke-width="2.4"/><rect x="41" y="25" width="14" height="14" fill="#ffe7a8"/>'
           + T(16, 17, 13, 5) + T(48, 17, 13, 9, '#3a66b5') + T(32, 33, 13, 7) + T(16, 49, 13, 2, '#d02f69') + T(48, 49, 13, 4)],
+        trio: ['#fde3ec', () => [6, 24, 42].map((y, k) => `<rect x="9" y="${y}" width="46" height="16" rx="4" fill="#fff" stroke="#e6b5c5" stroke-width="1.2"/>`
+          + Array.from({ length: k + 1 }, (_, i) => { const x = 32 - k * 7 + i * 14, c = y + 8; return k === 0 ? `<circle cx="${x}" cy="${c}" r="5" fill="#3a66b5"/>` : k === 1 ? `<rect x="${x - 4.7}" y="${c - 4.7}" width="9.4" height="9.4" rx="1" fill="#d02f69"/>` : `<path d="M${x} ${c - 5.2}l5.6 10h-11.2z" fill="#e09a00"/>`; }).join('')).join('')],
         chess: ['#fdf3f6', () => `<path d="M32 0h32v32H32zM0 32h32v32H0z" fill="#dfa3b7"/><g transform="translate(1 1) scale(.67)">${chessPiece('b', 'k')}</g><g transform="translate(33 32) scale(.67)">${chessPiece('w', 'n')}</g>`],
         tienlen: ['#a34468', () => {
           const card = (a, red, n, big) => `<g transform="rotate(${a} 32 62)" fill="${red ? '#c8262c' : '#46192d'}"><rect x="19.5" y="13" width="25" height="37" rx="4" fill="#fff" stroke="#d9a9ba" stroke-width="1.2"/><text x="${big ? 23 : 22.5}" y="${big ? 27 : 25}" font-size="${big ? 14 : 12}" font-weight="700">${n}</text>${big ? '<path d="M33.5 45c-9-6-8.5-12-4.5-12.5 2.5-.3 4 1.5 4.5 3 .5-1.5 2-3.3 4.5-3 4 .5 4.5 6.5-4.5 12.5z"/>' : ''}</g>`;
@@ -715,6 +730,14 @@
           <li><b>Khép kín</b> một hàng, cột hoặc khối: thêm 3 điểm. Coi chừng dọn cỗ cho người kia!</li>
           <li><b>Điền sai:</b> trừ 1 điểm${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li></ul>
           <p>${online ? 'Hai người điền cùng lúc, không chờ lượt. Ghi nháp chỉ mình bạn thấy. Cả hai cùng bấm Bí quá thì mở một ô.' : 'Hai người thay nhau, mỗi lượt điền một ô.'}</p>` },
+      { id: 'trio', title: 'Bộ ba', kind: 'Nhìn nhanh, tìm ra 3 thẻ thành bộ.', minP: 2, maxP: 2,
+        rules: online => {
+          const T = GameEngine.modules.trio, row = cs => `<div class="trio demo">${cs.map(c => `<div class="tri">${T.face(c)}</div>`).join('')}</div>`;
+          return `<p>Ba thẻ thành bộ khi ở từng đặc điểm (hình, màu, số lượng), cả ba <b>giống hết</b> hoặc <b>khác hết</b>.</p>
+          <div>${T.defs()}<p class="ex ok">Đúng: hình, màu, số lượng đều khác hết</p>${row([0, 13, 26])}</div>
+          <div><p class="ex no">Sai: màu có 2 xanh, 1 hồng</p>${row([0, 9, 21])}</div>
+          <p>${online ? 'Thấy trước thì chạm 3 thẻ để ăn. Chọn sai bị trừ 1 điểm và chờ 3 giây.' : 'Ai thấy trước thì bấm tên mình rồi chỉ ra 3 thẻ trong 10 giây. Sai bị trừ 1 điểm.'} Từ mức Khó có thêm <b>kiểu tô</b>.</p>`;
+        } },
       { id: 'chess', title: 'Cờ vua', kind: 'Luật quốc tế, có gợi ý ô đi được.', minP: 2, maxP: 2,
         rules: `<p>Chạm vào quân của bạn, các ô đi được sẽ hiện chấm xanh. Chạm ô đó để đi.</p>
           <ul><li>Có nhập thành và bắt tốt qua đường.</li><li>Tốt đi tới hàng cuối tự phong Hậu.</li><li>Vua bị chiếu sẽ có nền đỏ.</li></ul>` },
@@ -731,6 +754,7 @@
       find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
       memory: { key: 'size', label: 'Số thẻ', def: 24, choices: [[12, '12'], [16, '16'], [24, '24']] },
       sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Vừa'], [24, 'Khó'], [22, 'Rất khó']] },
+      trio: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Vừa'], [2, 'Khó'], [3, 'Rất khó']] },
       tienlen: { key: 'hints', label: 'Nút gợi ý cho cả hai', choices: [[false, 'Tắt'], [true, 'Bật']] }
     };
 
@@ -1517,7 +1541,7 @@
         it.changedBy = null;
         if (!p || p.id === this.myId || this.mode !== 'online') return;
         const opt = GAME_OPTIONS[it.gameId], c = opt.choices.find(x => x[0] === it.options[opt.key]);
-        showToast(`${p.name} vừa chọn: ${it.gameId === 'memory' ? c[1] + ' thẻ' : it.gameId === 'sudoku' ? 'mức ' + c[1].toLowerCase() : opt.key === 'maxNum' ? c[1] : 'gợi ý ' + c[1].toLowerCase()}`);
+        showToast(`${p.name} vừa chọn: ${it.gameId === 'memory' ? c[1] + ' thẻ' : ['sudoku', 'trio'].includes(it.gameId) ? 'mức ' + c[1].toLowerCase() : opt.key === 'maxNum' ? c[1] : 'gợi ý ' + c[1].toLowerCase()}`);
       },
 
       syncIntro() {
@@ -3725,6 +3749,253 @@
           <div class="digits">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="btn ${this.noteMode ? 'pencil' : ''}" ${off || count(d) === 9 ? 'disabled' : ''} onclick="${M}.press(${d})">${d}</button>`).join('')}</div>
           ${st.over ? '' : `<div class="row"><button class="btn sm grow ${this.noteMode ? 'on' : ''}" aria-pressed="${this.noteMode}" onclick="${M}.toggleNote()">${this.noteMode ? 'Đang ghi nháp' : 'Ghi nháp'}</button>
             <button class="btn sm grow ${mineStuck ? 'on' : ''}" ${st.ready ? '' : 'disabled'} onclick="${M}.askHint()">${local ? 'Mở một ô' : mineStuck ? 'Thôi, tự giải' : 'Bí quá'}</button></div>`}`);
+      }
+    };
+
+    /* ============================================================================
+     * BỘ BA: tìm 3 thẻ mà ở từng đặc điểm hoặc giống hết, hoặc khác hết
+     * Mỗi thẻ là một số 0..80, viết theo hệ 3: hình, màu, số lượng, kiểu tô.
+     * ============================================================================ */
+    GameEngine.modules.trio = {
+      // cells: số thẻ trên bàn; feats: số đặc điểm; max: số bộ ba tối đa có sẵn; goal: số bộ để thắng
+      LEVELS: {
+        1: { cells: 9, feats: 3, min: 2, max: 4, goal: 10 },
+        2: { cells: 12, feats: 4, min: 1, max: 4, goal: 8 },
+        3: { cells: 9, feats: 4, min: 1, max: 1, goal: 6 }
+      },
+      FEATS: ['Hình', 'Màu', 'Số lượng', 'Kiểu tô'],
+      COLORS: ['#2f62bd', '#d02f69', '#e09a00'],
+      SHOW_MS: 1300,
+      LOCK_MS: 3000,
+      BUZZ_MS: 10000,
+      timer: null,
+
+      part(card, f) { return Math.floor(card / 3 ** f) % 3; },
+      // Thẻ duy nhất ghép với a, b thành bộ ba
+      third(a, b) {
+        let c = 0;
+        for (let f = 0; f < 4; f++) c += (6 - this.part(a, f) - this.part(b, f)) % 3 * 3 ** f;
+        return c;
+      },
+      findSets(cards) {
+        const out = [];
+        for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+          const k = cards.indexOf(this.third(cards[i], cards[j]));
+          if (k > j) out.push([i, j, k]);
+        }
+        return out;
+      },
+      // Lấp các chỗ trống bằng thẻ ngẫu nhiên, thử lại tới khi số bộ ba nằm đúng khoảng của mức chơi
+      deal(cards, holes) {
+        const L = this.LEVELS[this.level], all = 3 ** L.feats;
+        const keep = cards.filter((_, i) => !holes.includes(i));
+        const pool = Array.from({ length: all }, (_, i) => i).filter(c => !keep.includes(c));
+        let best = null;
+        for (let k = 0; k < 600; k++) {
+          const next = cards.slice(), pick = seededShuffle(pool, Math.random);
+          holes.forEach((h, i) => { next[h] = pick[i]; });
+          const n = this.findSets(next).length;
+          if (n >= L.min && n <= L.max) return next;
+          if (n >= 1 && (!best || n < best.n)) best = { n, next };
+        }
+        // Các thẻ giữ lại không cho ra bàn hợp lệ: chia lại cả bàn
+        return holes.length < L.cells ? this.deal(cards, cards.map((_, i) => i)) : best.next;
+      },
+
+      prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
+
+      init(stage, seed, initData) {
+        this.cleanup();
+        this.level = this.LEVELS[initData.level] ? initData.level : 1;
+        this.options = { level: this.level };
+        this.sel = [];
+        this.lockEnd = 0;
+        this.lockUntil = [0, 0];
+        this.why = '';
+        this.ev = null;
+        this.shown = null;
+        this.buzz = null; // 1 máy: { who, end } người vừa bấm "thấy rồi"
+        const L = this.LEVELS[this.level];
+        this.state = { cards: [], scores: [0, 0], stuck: [false, false], taken: null, hint: [], over: false };
+        if (App.isHost) {
+          this.state.cards = this.deal(Array(L.cells).fill(-1), Array.from({ length: L.cells }, (_, i) => i));
+          this.timer = setTimeout(() => this.sync({ type: 'start' }), 30);
+        }
+        this.render();
+      },
+
+      cleanup() { clearTimeout(this.timer); clearInterval(this.ticker); },
+
+      onHostAction(actorId, msg) {
+        const st = this.state, who = App.players.findIndex(p => p.id === actorId);
+        if (who < 0 || st.over || st.taken || !st.cards.length) return;
+        const local = App.mode === 'local';
+
+        if (msg.type === 'TRIO') {
+          const cards = msg.cards;
+          if (!Array.isArray(cards) || cards.length !== 3 || new Set(cards).size !== 3) return;
+          const at = cards.map(c => st.cards.indexOf(c));
+          if (at.includes(-1)) return; // người kia vừa ăn mất một thẻ trong đó: không tính là sai
+          if (!local && Date.now() < this.lockUntil[who]) return;
+          if (this.third(cards[0], cards[1]) !== cards[2]) {
+            st.scores[who]--;
+            this.lockUntil[who] = Date.now() + this.LOCK_MS - 300;
+            return this.sync({ type: 'bad', who, cards });
+          }
+          st.scores[who]++;
+          st.taken = { at, who };
+          st.stuck = [false, false];
+          st.hint = [];
+          st.over = st.scores[who] >= this.LEVELS[this.level].goal;
+          this.sync({ type: 'ok', who });
+          if (st.over) return;
+          this.timer = setTimeout(() => {
+            st.cards = this.deal(st.cards, at);
+            st.taken = null;
+            this.sync({ type: 'deal' });
+          }, this.SHOW_MS);
+          return;
+        }
+        if (msg.type === 'LATE' && local) { // bấm chuông rồi mà không chỉ ra được
+          st.scores[who]--;
+          return this.sync({ type: 'late', who });
+        }
+        if (msg.type === 'STUCK') {
+          st.stuck[who] = !!msg.on;
+          if (!local && !(st.stuck[0] && st.stuck[1])) return this.sync({ type: 'stuck', who });
+          st.stuck = [false, false];
+          // Lần đầu sáng một thẻ, lần sau sáng thêm thẻ thứ hai của cùng bộ
+          const set = this.findSets(st.cards).find(s => st.hint.every(h => s.includes(h)));
+          if (set && st.hint.length < 2) st.hint = set.slice(0, st.hint.length + 1);
+          this.sync({ type: 'hint' });
+        }
+      },
+
+      sync(ev) {
+        const payload = { state: this.state, ev };
+        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload });
+        this.applySync(payload);
+      },
+      onClientSync(payload) { this.applySync(payload); },
+
+      applySync({ state, ev }) {
+        const st = this.state = state;
+        this.ev = ev;
+        const mine = App.mode === 'local' || (ev.who !== undefined && App.players[ev.who].id === App.myId);
+        this.sel = this.sel.filter(c => st.cards.includes(c));
+        if (['ok', 'deal', 'start'].includes(ev.type)) { this.sel = []; this.why = ''; }
+        if (ev.type === 'ok' || ev.type === 'late') this.buzz = null;
+        if (ev.type === 'bad' && mine) {
+          this.sel = [];
+          this.buzz = null;
+          this.why = this.explain(ev.cards);
+          if (App.mode !== 'local') this.lockEnd = Date.now() + this.LOCK_MS;
+          if (navigator.vibrate) navigator.vibrate(120);
+          this.tick();
+        }
+        SoundFX.play({ ok: 'score', bad: 'error', late: 'error', start: 'turn', hint: 'turn' }[ev.type] || 'tap');
+        this.render();
+        if (!st.over) return;
+        const w = App.players[ev.who];
+        GameEngine.announceWinner(`${w.name} thắng!`, UI.rank(App.players.map((p, i) => [p, st.scores[i] + ' bộ']).sort((a, b) => parseInt(b[1]) - parseInt(a[1]))), [w.id]);
+      },
+
+      // Nói rõ sai ở đặc điểm nào
+      explain(cards) {
+        const bad = this.FEATS.slice(0, this.LEVELS[this.level].feats).filter((_, f) => new Set(cards.map(c => this.part(c, f))).size === 2);
+        return `Chưa phải bộ ba: <b>${bad.map((b, i) => i ? b.toLowerCase() : b).join(', ')}</b> có 2 thẻ giống, 1 thẻ khác.`;
+      },
+
+      locked() { return Date.now() < this.lockEnd; },
+      tick() {
+        clearInterval(this.ticker);
+        this.ticker = setInterval(() => {
+          if (this.buzz && Date.now() >= this.buzz.end) {
+            const who = this.buzz.who;
+            this.buzz = null;
+            this.sel = [];
+            App.sendGameAction({ type: 'LATE' }, App.players[who].id);
+          }
+          if (!this.buzz && !this.locked()) clearInterval(this.ticker);
+          this.render();
+        }, 500);
+      },
+
+      tap(card) {
+        const st = this.state;
+        if (st.over || st.taken || this.locked()) return;
+        if (App.mode === 'local' && !this.buzz) return showToast('Ai thấy trước thì bấm tên mình đã.');
+        SoundFX.play('tap');
+        this.why = '';
+        this.sel = this.sel.includes(card) ? this.sel.filter(c => c !== card) : [...this.sel, card];
+        const pick = this.sel.slice(), full = pick.length === 3;
+        this.render();
+        if (!full) return;
+        if (App.mode !== 'local') this.sel = [];
+        App.sendGameAction({ type: 'TRIO', cards: pick }, App.mode === 'local' ? App.players[this.buzz.who].id : App.myId);
+      },
+
+      ring(who) {
+        if (this.buzz || this.state.taken || this.state.over) return;
+        SoundFX.play('turn');
+        this.sel = [];
+        this.why = '';
+        this.buzz = { who, end: Date.now() + this.BUZZ_MS };
+        this.tick();
+        this.render();
+      },
+
+      askHint() {
+        const me = App.players.findIndex(p => p.id === App.myId);
+        App.sendGameAction({ type: 'STUCK', on: App.mode === 'local' || !this.state.stuck[me] }, App.mode === 'local' ? App.players[0].id : App.myId);
+      },
+
+      // Vẽ một thẻ
+      face(card) {
+        const [s, c, n, f] = [0, 1, 2, 3].map(k => this.part(card, k)), col = this.COLORS[c];
+        const paint = `fill="${['none', col, `url(#stripe${c})`][f === 0 ? 1 : f === 1 ? 0 : 2]}" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"`;
+        const w = 26, x0 = 48 - (n * w) / 2;
+        return `<svg viewBox="0 0 96 48" aria-hidden="true">${Array.from({ length: n + 1 }, (_, i) => {
+          const x = x0 + i * w;
+          return s === 0 ? `<circle cx="${x}" cy="24" r="10" ${paint}/>` : s === 1 ? `<rect x="${x - 9.5}" y="14.5" width="19" height="19" rx="2" ${paint}/>` : `<path d="M${x} 13l11 20h-22z" ${paint}/>`;
+        }).join('')}</svg>`;
+      },
+      defs() {
+        return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${this.COLORS.map((c, i) => `<pattern id="stripe${i}" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 0v4" stroke="${c}" stroke-width="1.7"/></pattern>`).join('')}</defs></svg>`;
+      },
+      name(card) {
+        const p = k => this.part(card, k);
+        return `${p(2) + 1} ${['tròn', 'vuông', 'tam giác'][p(0)]} ${['xanh', 'hồng', 'vàng'][p(1)]}${this.LEVELS[this.level].feats > 3 ? ' ' + ['đặc', 'viền', 'sọc'][p(3)] : ''}`;
+      },
+
+      statusText() {
+        const st = this.state, ev = this.ev, L = this.LEVELS[this.level];
+        const who = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
+        if (this.buzz) return `<b>${escapeHtml(App.players[this.buzz.who].name)}</b> chỉ ra 3 thẻ: còn ${Math.max(1, Math.ceil((this.buzz.end - Date.now()) / 1000))} giây`;
+        if (this.why) return this.why + (this.locked() ? ` Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây` : '');
+        if (st.taken) return `<b>${who(st.taken.who)}</b> ăn bộ này!`;
+        if (ev && ev.type === 'bad') return `${who(ev.who)} chọn sai, trừ 1 điểm.`;
+        if (ev && ev.type === 'late') return `${who(ev.who)} hết giờ, trừ 1 điểm.`;
+        if (ev && ev.type === 'hint') return 'Thẻ sáng nằm trong một bộ ba.';
+        if (ev && ev.type === 'stuck' && st.stuck[ev.who]) return UI.isMe(App.players[ev.who]) ? 'Đã báo bí, chờ người kia cũng bí mới gợi ý.' : `${who(ev.who)} đang bí. Bạn cũng bí thì bấm Bí quá.`;
+        return `Ai ăn đủ <b>${L.goal} bộ</b> trước thì thắng`;
+      },
+
+      render() {
+        const st = this.state, M = 'GameEngine.modules.trio', local = App.mode === 'local';
+        const old = this.shown || st.cards;
+        const cards = st.cards.map((c, i) => {
+          const got = st.taken && st.taken.at.includes(i);
+          return `<button class="tri ${this.sel.includes(c) ? 'sel' : ''} ${got ? 'got' : ''} ${st.hint.includes(i) && !got ? 'hint' : ''} ${old[i] !== c ? 'turn' : ''}" ${got ? `style="--c:${colorOf(App.players[st.taken.who])}"` : ''} aria-label="${this.name(c)}" aria-pressed="${this.sel.includes(c)}" onclick="${M}.tap(${c})">${this.face(c)}</button>`;
+        }).join('');
+        this.shown = st.cards.slice();
+        const me = App.players.findIndex(p => p.id === App.myId), stuck = !local && st.stuck[me];
+        const hintBtn = `<button class="btn sm ${local ? '' : 'grow'} ${stuck ? 'on' : ''}" ${st.taken || st.hint.length > 1 ? 'disabled' : ''} onclick="${M}.askHint()">${local ? 'Gợi ý' : stuck ? 'Thôi, tự tìm' : 'Bí quá'}</button>`;
+        UI.stage(`${this.defs()}
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !!this.buzz && this.buzz.who === i, val: st.scores[i] })))}
+          <p class="status two">${this.statusText()}</p>
+          <div class="trio ${this.locked() ? 'off' : ''}" style="--n:${Math.max(3, st.cards.length / 3)}">${cards}</div>
+          ${st.over ? '' : `<div class="row">${local ? App.players.map((p, i) => `<button class="btn grow buzz" style="--c:${colorOf(p)}" ${this.buzz || st.taken ? 'disabled' : ''} onclick="${M}.ring(${i})">${escapeHtml(p.name)} thấy!</button>`).join('') : ''}${hintBtn}</div>`}`);
       }
     };
 
