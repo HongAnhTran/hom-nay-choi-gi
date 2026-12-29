@@ -730,7 +730,7 @@
     const GAME_OPTIONS = {
       find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
       memory: { key: 'size', label: 'Số thẻ', def: 24, choices: [[12, '12'], [16, '16'], [24, '24']] },
-      sudoku: { key: 'givens', label: 'Độ khó', def: 22, choices: [[28, 'Vừa'], [24, 'Khó'], [22, 'Rất khó']] },
+      sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Vừa'], [24, 'Khó'], [22, 'Rất khó']] },
       tienlen: { key: 'hints', label: 'Nút gợi ý cho cả hai', choices: [[false, 'Tắt'], [true, 'Bật']] }
     };
 
@@ -3522,10 +3522,10 @@
       timer: null,
       keyFn: null,
 
-      prepareHostInitData(seed, customInit = {}) { return { givens: customInit.givens || 22 }; },
+      prepareHostInitData(seed, customInit = {}) { return { givens: customInit.givens || 28 }; },
 
       init(stage, seed, initData) {
-        const givens = [28, 24, 22].includes(initData.givens) ? initData.givens : 22;
+        const givens = [28, 24, 22].includes(initData.givens) ? initData.givens : 28;
         this.cleanup();
         this.options = { givens };
         this.sel = null;
