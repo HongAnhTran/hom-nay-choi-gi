@@ -701,13 +701,6 @@
         rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến hết.</p><p>${online
           ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
           : 'Mỗi người lần lượt tìm một số. Đồng hồ chỉ chạy khi đến lượt bạn, ai tìm nhanh hơn thì thắng.'}</p>` },
-      { id: 'oanquan', title: 'Ô ăn quan', kind: 'Trò dân gian rải sỏi, tính trước để ăn được nhiều.', minP: 2, maxP: 2,
-        rules: `<p>Mỗi viên dân tính 1 điểm, mỗi quan tính 10 điểm. Đến lượt, chọn một ô dân bên mình rồi chọn hướng rải.</p>
-          <ul><li>Rải hết mà ô kế tiếp có dân: bốc lên rải tiếp.</li>
-          <li>Ô kế tiếp trống, ô sau đó có sỏi: ăn hết ô sau. Cứ cách một ô trống thì được ăn tiếp.</li>
-          <li>Gặp ô quan hoặc hai ô trống liền nhau: mất lượt.</li>
-          <li>Cả 5 ô bên mình trống: tự lấy 5 điểm của mình rải lại mỗi ô 1 viên.</li></ul>
-          <p>Hết hai quan là hết ván. Dân còn bên nào thuộc về bên đó, ai nhiều điểm hơn thì thắng.</p>` },
       { id: 'memory', title: 'Lật hình', kind: 'Nhớ vị trí, tìm cặp hình giống nhau.', minP: 2, maxP: 2,
         rules: `<p>Mỗi lượt lật 2 thẻ.</p>
           <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
@@ -738,6 +731,13 @@
           <div><p class="ex no">Sai: màu có 2 xanh, 1 hồng</p>${row([0, 9, 21])}</div>
           <p>${online ? 'Thấy trước thì chạm 3 thẻ để ăn. Chọn sai bị trừ 1 điểm và chờ 3 giây.' : 'Ai thấy trước thì bấm tên mình rồi chỉ ra 3 thẻ trong 10 giây. Sai bị trừ 1 điểm.'} Từ mức Khó có thêm <b>kiểu tô</b>.</p>`;
         } },
+      { id: 'oanquan', title: 'Ô ăn quan', kind: 'Trò dân gian rải sỏi, tính trước để ăn được nhiều.', minP: 2, maxP: 2,
+        rules: `<p>Mỗi viên dân tính 1 điểm, mỗi quan tính 10 điểm. Đến lượt, chọn một ô dân bên mình rồi chọn hướng rải.</p>
+          <ul><li>Rải hết mà ô kế tiếp có dân: bốc lên rải tiếp.</li>
+          <li>Ô kế tiếp trống, ô sau đó có sỏi: ăn hết ô sau. Cứ cách một ô trống thì được ăn tiếp.</li>
+          <li>Gặp ô quan hoặc hai ô trống liền nhau: mất lượt.</li>
+          <li>Cả 5 ô bên mình trống: tự lấy 5 điểm của mình rải lại mỗi ô 1 viên.</li></ul>
+          <p>Hết hai quan là hết ván. Dân còn bên nào thuộc về bên đó, ai nhiều điểm hơn thì thắng.</p>` },
       { id: 'chess', title: 'Cờ vua', kind: 'Luật quốc tế, có gợi ý ô đi được.', minP: 2, maxP: 2,
         rules: `<p>Chạm vào quân của bạn, các ô đi được sẽ hiện chấm xanh. Chạm ô đó để đi.</p>
           <ul><li>Có nhập thành và bắt tốt qua đường.</li><li>Tốt đi tới hàng cuối tự phong Hậu.</li><li>Vua bị chiếu sẽ có nền đỏ.</li></ul>` },

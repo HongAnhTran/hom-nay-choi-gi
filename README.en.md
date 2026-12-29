@@ -14,12 +14,12 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | --- | --- | --- |
 | **Caro XO** | Caro XO | Gomoku: five in a row wins. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. |
-| **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
 | **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap two face-down cards. |
 | **Đoán mật mã** | Crack the code | Bulls and cows: deduce a secret four-digit code. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells and bonus points. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
+| **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
 | **Cờ vua** | Chess | Chess with full international rules and move hints. |
 | **Tiến lên** | Moving forward | Vietnam's most popular card game: be first to play every card. |
 

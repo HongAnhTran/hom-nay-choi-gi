@@ -14,12 +14,12 @@
 | --- | --- |
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. |
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. |
-| **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo 2 thẻ úp. |
 | **Đoán mật mã** | Suy luận ra 4 chữ số từ các lần đoán. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
+| **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
 | **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 | **Tiến lên** | Đánh hết bài trước là thắng, có chặt heo. |
 
