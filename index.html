@@ -306,11 +306,17 @@
     .guesses .ab .a { color: var(--green); font-weight: 700; } .guesses .ab .b { color: #8a5a00; font-weight: 700; } .guesses .ab .z { color: #94707e; }
 
     /* Dò mìn */
-    .mines { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; background: #e4b2c3; border: 2px solid #e4b2c3; border-radius: 8px; overflow: hidden; margin: 0 -8px; user-select: none; }
+    .mines { display: grid; grid-template-columns: repeat(var(--n, 9), 1fr); gap: 2px; background: #e4b2c3; border: 2px solid #e4b2c3; border-radius: 8px; overflow: hidden; margin: 0 -8px; user-select: none; }
     .mines > * { aspect-ratio: 1; display: grid; place-items: center; background: #ffffff; font-weight: 700; font-size: 18px; line-height: 1; min-width: 0; }
     .mines button { background: #f8dbe4; box-shadow: inset 0 2px 0 #fdecf1; }
     .mines svg { width: 66%; height: 66%; }
     .mines .boom { background: #e58084; }
+    .mines .shut { background: #f8dbe4; }
+    .mines .found { background: var(--c); } .mines .found svg { filter: brightness(0) invert(1); }
+    .mines.mini { width: 108px; margin: 0; flex: none; }
+    .clue { display: flex; align-items: center; gap: 14px; }
+    .hunt { text-align: center; font-size: 15px; display: grid; gap: 2px; } .hunt p { margin: 0; color: var(--ink-2); }
+    .hunt .goal { font-size: 19px; font-weight: 600; color: var(--ink); } .hunt .goal b { color: var(--main); }
     .mines .last { box-shadow: inset 0 0 0 2px var(--mark); }
     @media (hover: hover) { .mines button:hover { background: #fce8ee; } }
 
@@ -705,6 +711,10 @@
       }[s]));
     }
 
+    // Hình ví dụ trong luật săn mìn: số 2 ở giữa chỉ còn 2 ô chưa mở
+    const mineClue = () => `<div class="mines mini" style="--n:3" aria-hidden="true">${['M', 'M', '1', '2', '2', '1', '', '', ''].map((v, i) =>
+      v === 'M' ? `<span class="shut"><svg viewBox="0 0 24 24" fill="none">${MINE}</svg></span>` : `<span class="${i === 4 ? 'last' : ''}" style="color:${v === '1' ? '#3a66b5' : '#1d7d54'}">${v}</span>`).join('')}</div>`;
+
     const GAMES_CATALOG = [
       { id: 'caro', title: 'Caro XO', kind: 'Nối 5 quân liền nhau trước là thắng.', minP: 2, maxP: 2,
         rules: `<p>Hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>
@@ -726,8 +736,12 @@
           <li><b>Sai chỗ</b> (chấm vàng): có trong mật mã nhưng ở vị trí khác.</li></ul>
           <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai phá được <b>2 mật mã</b> trước thì thắng.</p>
           <p><b>Dễ:</b> 4 số khác nhau. <b>Vừa:</b> 5 số khác nhau. <b>Khó:</b> 5 số, có thể trùng.</p>` },
-      { id: 'mines', title: 'Dò mìn', kind: 'Hai người thay nhau mở ô, lấy điểm và né mìn.', minP: 2, maxP: 2,
-        rules: `<p>Thay nhau mở từng ô trên bản đồ 9×9 có 15 quả mìn. Con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh.</p>
+      { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để đoán chỗ có mìn.', minP: 2, maxP: 2,
+        rules: (online, opts) => opts && opts.level === 2
+          ? `<p><b>Khó: đi săn mìn.</b> Thay nhau chạm vào ô bạn nghĩ là <b>có mìn</b>. Ai tìm được <b>13 quả</b> trước thì thắng.</p>
+          <ul><li><b>Trúng mìn:</b> được 1 quả và đi tiếp.</li><li><b>Trượt:</b> ô đó lộ số cho cả hai xem, rồi đổi lượt.</li></ul>
+          <div class="clue">${mineClue()}<p>Con số là số mìn ở 8 ô xung quanh. Quanh số <b>2</b> này chỉ còn 2 ô chưa mở, nên cả 2 đều có mìn.</p></div>`
+          : `<p><b>Dễ: né mìn.</b> Thay nhau mở từng ô, con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh. Bàn có 15 quả.</p>
           <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
           <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
           <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
@@ -766,6 +780,7 @@
     // Lựa chọn trước ván (hiện dưới phần luật). Mặc định là def, không có thì lấy giá trị đầu tiên
     const GAME_OPTIONS = {
       find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
+      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Dễ'], [24, 'Vừa'], [22, 'Khó']] },
@@ -1533,7 +1548,7 @@
         const iAmReady = online && it.ready[this.myId];
         const label = !online ? 'Bắt đầu' : iAmReady ? `Chờ ${escapeHtml(other.name)} sẵn sàng...` : 'Sẵn sàng';
         const note = online && !iAmReady && it.ready[other.id] ? `<p class="hintline">${escapeHtml(other.name)} đã sẵn sàng</p>` : '';
-        UI.stage(`<div class="panel intro"><p class="kind">${g.kind}</p>${typeof g.rules === 'function' ? g.rules(online) : g.rules}${options}</div>
+        UI.stage(`<div class="panel intro"><p class="kind">${g.kind}</p>${typeof g.rules === 'function' ? g.rules(online, opt && { [opt.key]: cur }) : g.rules}${options}</div>
           <div class="go">${note}<button class="btn main wide" ${iAmReady ? 'disabled' : ''} onclick="App.setReady()">${label}</button></div>`);
       },
 
@@ -1744,7 +1759,7 @@
       showRulesModal() {
         SoundFX.play('tap');
         const meta = GAMES_CATALOG.find(g => g.id === this.currentGameId);
-        if (meta) this.openModal(meta.title, `<p class="kind">${meta.kind}</p>` + (typeof meta.rules === 'function' ? meta.rules(this.mode === 'online') : meta.rules));
+        if (meta) this.openModal(meta.title, `<p class="kind">${meta.kind}</p>` + (typeof meta.rules === 'function' ? meta.rules(this.mode === 'online', GameEngine.active && GameEngine.active.options) : meta.rules));
       },
 
       showPassShield(name, subtitle, onReveal) {
@@ -2508,178 +2523,6 @@
       }
     };
 
-    /* ============================================================================
-     * GAME 7: DÒ MÌN ĐỐI KHÁNG 9x9 - 15 MÌN (2 NGƯỜI | TÍNH ĐIỂM AN TOÀN)
-     * ============================================================================ */
-    GameEngine.modules.mines = {
-      ROWS: 9,
-      COLS: 9,
-      MINES: 15,
-      state: null,
-
-      init(stage, seed) {
-        const rng = mulberry32(seed);
-        const total = 81;
-        const allIndices = Array.from({ length: total }, (_, i) => i);
-        const shuffled = seededShuffle(allIndices, rng);
-        const mineSet = new Set(shuffled.slice(0, this.MINES));
-
-        this.flags = new Set();   // cờ đánh dấu, chỉ lưu trên máy này
-        this.flagMode = false;
-        const counts = Array(total).fill(0);
-        for (let i = 0; i < total; i++) {
-          if (mineSet.has(i)) {
-            counts[i] = -1;
-            continue;
-          }
-          const r = Math.floor(i / 9), c = i % 9;
-          let cnt = 0;
-          for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              const nr = r + dr, nc = c + dc;
-              if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && mineSet.has(nr * 9 + nc)) cnt++;
-            }
-          }
-          counts[i] = cnt;
-        }
-
-        this.state = {
-          counts,                         // -1 là mìn, 0..8 là số mìn xung quanh
-          revealed: Array(total).fill(false),
-          explodedBy: {},                 // { cellIdx: playerIdx }
-          scores: [0, 0],
-          turnIdx: rng() < 0.5 ? 0 : 1,
-          safeRemaining: total - this.MINES,
-          lastMsg: '',
-          gameOver: false
-        };
-        this.render();
-      },
-
-      render() {
-        const st = this.state;
-        const M = 'GameEngine.modules.mines';
-        const COLORS = ['', '#3a66b5', '#1d7d54', '#d02f69', '#6b3f98', '#8a4b00', '#0f6b78', '#46192d', '#46192d'];
-        const turnP = App.players[st.turnIdx];
-        const mine = !st.gameOver && (App.mode === 'local' || turnP.id === App.myId);
-        const svg = s => `<svg viewBox="0 0 24 24" fill="none">${s}</svg>`;
-        const cells = st.counts.map((v, i) => {
-          const last = st.lastIdx === i ? 'last' : '';
-          if (!st.revealed[i]) {
-            const inner = st.gameOver && v === -1 ? svg(MINE) : this.flags.has(i) ? svg(FLAG) : '';
-            return `<button class="${last}" aria-label="Hàng ${Math.floor(i / 9) + 1} cột ${i % 9 + 1}${this.flags.has(i) ? ', có cờ' : ''}" onclick="${M}.openCell(${i})" oncontextmenu="event.preventDefault(); ${M}.toggleFlag(${i})">${inner}</button>`;
-          }
-          if (v === -1) return `<div class="boom ${last}">${svg(MINE)}</div>`;
-          return `<div class="${last}" style="color:${COLORS[v]}">${v || ''}</div>`;
-        }).join('');
-        UI.stage(`
-          ${UI.seats(App.players.map((p, i) => ({ p, on: !st.gameOver && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
-          <p class="status">${escapeHtml(st.lastMsg)} ${st.gameOver ? '' : UI.turnText(turnP, ' mở')}</p>
-          <div class="mines">${cells}</div>
-          ${st.gameOver ? '' : `<div class="row" style="align-items:center"><p class="muted grow">Còn ${st.safeRemaining} ô an toàn</p>
-            <button class="btn sm ${this.flagMode ? 'on' : ''}" aria-pressed="${this.flagMode}" onclick="${M}.toggleFlagMode()">${icon('flag')}${this.flagMode ? 'Đang cắm cờ' : 'Cắm cờ'}</button></div>`}`);
-        UI.noteTurn(mine);
-      },
-
-      toggleFlagMode() { SoundFX.play('tap'); this.flagMode = !this.flagMode; this.render(); },
-
-      toggleFlag(idx) {
-        if (this.state.gameOver || this.state.revealed[idx]) return;
-        SoundFX.play('tap');
-        if (!this.flags.delete(idx)) this.flags.add(idx);
-        this.render();
-      },
-
-      openCell(idx) {
-        const st = this.state;
-        if (st.gameOver || st.revealed[idx]) return;
-        if (this.flagMode) return this.toggleFlag(idx);
-        const turnP = App.players[st.turnIdx];
-        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
-        if (this.flags.has(idx)) return showToast('Ô này đang cắm cờ. Bật Cắm cờ rồi chạm lại để gỡ.');
-        App.sendGameAction({ type: 'OPEN', idx }, turnP.id);
-      },
-
-      floodRevealZero(st, startIdx) {
-        const q = [startIdx];
-        let newlySafe = 0;
-        while (q.length > 0) {
-          const cur = q.shift();
-          if (st.revealed[cur]) continue;
-          if (st.counts[cur] === -1) continue;
-          st.revealed[cur] = true;
-          newlySafe++;
-          if (st.counts[cur] === 0) {
-            const r = Math.floor(cur / 9), c = cur % 9;
-            for (let dr = -1; dr <= 1; dr++) {
-              for (let dc = -1; dc <= 1; dc++) {
-                const nr = r + dr, nc = c + dc;
-                if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
-                  const ni = nr * 9 + nc;
-                  if (!st.revealed[ni] && st.counts[ni] !== -1) q.push(ni);
-                }
-              }
-            }
-          }
-        }
-        return newlySafe;
-      },
-
-      onHostAction(actorId, payload) {
-        const st = this.state;
-        if (st.gameOver || payload.type !== 'OPEN') return;
-        const turnP = App.players[st.turnIdx];
-        if (turnP.id !== actorId) return;
-        const idx = payload.idx;
-        if (idx < 0 || idx >= 81 || st.revealed[idx]) return;
-
-        let sound = 'tap';
-        st.lastIdx = idx;
-        if (st.counts[idx] === -1) {
-          // Đạp trúng mìn: -3 điểm
-          st.revealed[idx] = true;
-          st.explodedBy[idx] = st.turnIdx;
-          st.scores[st.turnIdx] -= 3;
-          st.lastMsg = `${turnP.name} trúng mìn, trừ 3 điểm.`;
-          sound = 'boom';
-        } else {
-          // Ô an toàn: +1 điểm (dù lan rộng cụm số 0 cũng tính +1 điểm để công bằng)
-          const openedCount = this.floodRevealZero(st, idx);
-          st.safeRemaining -= openedCount;
-          st.scores[st.turnIdx] += 1;
-          st.lastMsg = openedCount > 1 ? `${turnP.name} mở ra ${openedCount} ô, cộng 1 điểm.` : `${turnP.name} được 1 điểm.`;
-          sound = 'score';
-        }
-
-        if (st.safeRemaining <= 0) {
-          st.safeRemaining = 0;
-          st.gameOver = true;
-        } else {
-          st.turnIdx = 1 - st.turnIdx;
-        }
-
-        if (App.mode === 'online') {
-          App.broadcast({ type: 'GAME_SYNC', payload: { state: st, sound } });
-        }
-        this.applySync({ state: st, sound });
-      },
-
-      onClientSync(payload) {
-        this.applySync(payload);
-      },
-
-      applySync(data) {
-        const st = this.state = data.state;
-        SoundFX.play(data.sound || 'tap');
-        this.flags.forEach(i => { if (st.revealed[i]) this.flags.delete(i); });
-        this.render();
-        if (!st.gameOver) return;
-        const [s0, s1] = st.scores, [p0, p1] = App.players;
-        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
-        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + ' điểm'], [p1, s1 + ' điểm']]), w ? [w.id] : []);
-      }
-    };
-
 
     /* ============================================================================
      * LẬT HÌNH: tìm cặp giống nhau, lật trượt thì được tráo 2 thẻ hoặc đẩy cả hàng/cột
@@ -3159,6 +3002,193 @@
         this.paintClock($('mem-clock'));
         UI.noteTurn(mine);
       }
+    };
+
+    /* ==========================================================================
+     * DÒ MÌN: DỄ thì né mìn, KHÓ thì săn mìn
+     * ========================================================================== */
+    GameEngine.modules.mines = {
+      // Dễ: mở ô an toàn lấy điểm. Khó: thi nhau tìm mìn, ai tới goal quả trước thì thắng (số mìn lẻ nên không hòa)
+      LEVELS: { 1: { size: 9, mines: 15 }, 2: { size: 10, mines: 25, goal: 13 } },
+      options: { level: 1 },
+      state: null,
+
+      prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
+
+      init(stage, seed, initData = {}) {
+        const level = this.LEVELS[initData.level] ? initData.level : 1, { size, mines, goal } = this.LEVELS[level];
+        this.options = { level };
+        this.flags = new Set();   // cờ đánh dấu, chỉ lưu trên máy này
+        this.flagMode = false;
+        const rng = mulberry32(seed), total = size * size;
+        this.state = {
+          size, mines, goal: goal || 0,
+          counts: [],                     // -1 là mìn, 0..8 là số mìn xung quanh
+          revealed: [],
+          explodedBy: {},                 // { ô có mìn đã mở: thứ tự người mở }
+          scores: [0, 0],
+          turnIdx: rng() < 0.5 ? 0 : 1,
+          safeRemaining: total - mines,
+          last: null,                     // { i, who, kind: 'safe' | 'boom' | 'hit' | 'miss', n }
+          gameOver: false
+        };
+        do this.deal(rng); while (goal && !this.openStart(rng));
+        this.render();
+      },
+
+      around(i) {
+        const n = this.state.size, r = Math.floor(i / n), c = i % n, out = [];
+        for (let y = Math.max(0, r - 1); y <= Math.min(n - 1, r + 1); y++)
+          for (let x = Math.max(0, c - 1); x <= Math.min(n - 1, c + 1); x++) if (y !== r || x !== c) out.push(y * n + x);
+        return out;
+      },
+
+      deal(rng) {
+        const st = this.state, total = st.size * st.size;
+        const mine = new Set(seededShuffle(Array.from({ length: total }, (_, i) => i), rng).slice(0, st.mines));
+        st.counts = Array.from({ length: total }, (_, i) => mine.has(i) ? -1 : this.around(i).filter(k => mine.has(k)).length);
+        st.revealed = Array(total).fill(false);
+        st.safeRemaining = total - st.mines;
+      },
+
+      // Mức Khó mở sẵn một vùng để có manh mối ngay, nhưng chưa quả nào suy ra chắc chắn được, cho công bằng với người đi sau
+      openStart(rng) {
+        const st = this.state, zeros = st.counts.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
+        if (!zeros.length) return false;
+        const opened = this.flood(zeros[Math.floor(rng() * zeros.length)]);
+        st.safeRemaining -= opened;
+        return opened >= 6 && opened <= 20 && !this.hasSureMine();
+      },
+
+      hasSureMine() {
+        const st = this.state, clues = [];
+        st.counts.forEach((v, i) => {
+          if (st.revealed[i] && v > 0) clues.push([new Set(this.around(i).filter(k => !st.revealed[k])), v]);
+        });
+        // Số bằng đúng số ô chưa mở; hoặc phần ô riêng của một số phải chứa toàn mìn khi so với số bên cạnh
+        return clues.some(([a, na]) => a.size === na || clues.some(([b, nb]) => {
+          const own = [...a].filter(k => !b.has(k)).length;
+          return own > 0 && na - nb === own;
+        }));
+      },
+
+      // Mở một ô an toàn, ô trống thì lan ra cả vùng. Trả về số ô vừa mở
+      flood(start) {
+        const st = this.state, q = [start];
+        let opened = 0;
+        while (q.length) {
+          const i = q.pop();
+          if (st.revealed[i] || st.counts[i] < 0) continue;
+          st.revealed[i] = true;
+          opened++;
+          if (st.counts[i] === 0) q.push(...this.around(i));
+        }
+        return opened;
+      },
+
+      // Câu báo chuyện vừa xảy ra, xưng "Bạn" trên máy của người đó
+      lastText() {
+        const l = this.state.last;
+        if (!l) return this.state.goal ? 'Vài ô đã mở sẵn để lấy manh mối.' : '';
+        const p = App.players[l.who], name = App.mode === 'online' && p.id === App.myId ? 'Bạn' : escapeHtml(p.name);
+        if (l.kind === 'hit') return `${name} tìm trúng mìn, được đi tiếp.`;
+        if (l.kind === 'miss') return l.n > 1 ? `${name} tìm trượt, lộ ra ${l.n} ô.` : `${name} tìm trượt, lộ ra số ${this.state.counts[l.i]}.`;
+        if (l.kind === 'boom') return `${name} trúng mìn, trừ 3 điểm.`;
+        return l.n > 1 ? `${name} mở ra ${l.n} ô, cộng 1 điểm.` : `${name} được 1 điểm.`;
+      },
+
+      render() {
+        const st = this.state, M = 'GameEngine.modules.mines', hunt = !!st.goal;
+        const COLORS = ['', '#3a66b5', '#1d7d54', '#d02f69', '#6b3f98', '#8a4b00', '#0f6b78', '#46192d', '#46192d'];
+        const turnP = App.players[st.turnIdx];
+        const mine = !st.gameOver && (App.mode === 'local' || turnP.id === App.myId);
+        const svg = s => `<svg viewBox="0 0 24 24" fill="none">${s}</svg>`;
+        const cells = st.counts.map((v, i) => {
+          const last = st.last && st.last.i === i ? 'last' : '';
+          if (!st.revealed[i]) {
+            const inner = st.gameOver && v === -1 ? svg(MINE) : this.flags.has(i) ? svg(FLAG) : '';
+            return `<button class="${last}" aria-label="Hàng ${Math.floor(i / st.size) + 1} cột ${i % st.size + 1}${this.flags.has(i) ? ', có cờ' : ''}" onclick="${M}.openCell(${i})" oncontextmenu="event.preventDefault(); ${M}.toggleFlag(${i})">${inner}</button>`;
+          }
+          if (v === -1) return hunt
+            ? `<div class="found ${last}" style="--c:${colorOf(App.players[st.explodedBy[i]])}">${svg(MINE)}</div>`
+            : `<div class="boom ${last}">${svg(MINE)}</div>`;
+          return `<div class="${last}" style="color:${COLORS[v]}">${v || ''}</div>`;
+        }).join('');
+        const found = st.scores[0] + st.scores[1];
+        const status = !hunt ? `<p class="status">${this.lastText()} ${st.gameOver ? '' : UI.turnText(turnP, ' mở')}</p>`
+          : `<div class="hunt"><p>${this.lastText()}</p>${st.gameOver ? '' : `<p class="goal">${mine
+            ? `${App.mode === 'local' ? escapeHtml(turnP.name) + ' chạm' : 'Chạm'} vào ô <b>có mìn</b>` : `${escapeHtml(turnP.name)} đang tìm mìn`}</p>`}</div>`;
+        UI.stage(`
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !st.gameOver && st.turnIdx === i, val: st.scores[i] + (hunt ? '' : 'đ') })))}
+          ${status}
+          <div class="mines" style="--n:${st.size}">${cells}</div>
+          ${st.gameOver ? '' : `<div class="row" style="align-items:center"><p class="muted grow">Còn ${hunt ? `${st.mines - found} quả. Ai được ${st.goal} quả trước thì thắng` : `${st.safeRemaining} ô an toàn`}</p>
+            <button class="btn sm ${this.flagMode ? 'on' : ''}" aria-pressed="${this.flagMode}" onclick="${M}.toggleFlagMode()">${icon('flag')}${this.flagMode ? 'Đang cắm cờ' : 'Cắm cờ'}</button></div>`}`);
+        UI.noteTurn(mine);
+      },
+
+      toggleFlagMode() { SoundFX.play('tap'); this.flagMode = !this.flagMode; this.render(); },
+
+      toggleFlag(idx) {
+        if (this.state.gameOver || this.state.revealed[idx]) return;
+        SoundFX.play('tap');
+        if (!this.flags.delete(idx)) this.flags.add(idx);
+        this.render();
+      },
+
+      openCell(idx) {
+        const st = this.state;
+        if (st.gameOver || st.revealed[idx]) return;
+        if (this.flagMode) return this.toggleFlag(idx);
+        const turnP = App.players[st.turnIdx];
+        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
+        // Đi săn mìn thì ô cắm cờ chính là ô muốn chạm, chỉ chặn khi đang né mìn
+        if (!st.goal && this.flags.has(idx)) return showToast('Ô này đang cắm cờ. Bật Cắm cờ rồi chạm lại để gỡ.');
+        App.sendGameAction({ type: 'OPEN', idx }, turnP.id);
+      },
+
+      onHostAction(actorId, msg) {
+        const st = this.state, who = st.turnIdx, i = msg.idx;
+        if (st.gameOver || msg.type !== 'OPEN' || App.players[who].id !== actorId) return;
+        if (!Number.isInteger(i) || i < 0 || i >= st.counts.length || st.revealed[i]) return;
+        const isMine = st.counts[i] === -1;
+        let opened = 0;
+        if (isMine) {
+          st.revealed[i] = true;
+          st.explodedBy[i] = who;
+        } else {
+          opened = this.flood(i);
+          st.safeRemaining -= opened;
+        }
+        if (st.goal) {
+          if (isMine) st.scores[who]++;
+          else st.turnIdx = 1 - who;
+          st.gameOver = st.scores[who] >= st.goal;
+        } else {
+          st.scores[who] += isMine ? -3 : 1;
+          st.gameOver = st.safeRemaining <= 0;
+          if (!st.gameOver) st.turnIdx = 1 - who;
+        }
+        st.last = { i, who, n: opened, kind: st.goal ? (isMine ? 'hit' : 'miss') : isMine ? 'boom' : 'safe' };
+        const data = { state: st, sound: st.goal ? (isMine ? 'score' : 'tap') : isMine ? 'boom' : 'score' };
+        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload: data });
+        this.applySync(data);
+      },
+
+      onClientSync(payload) { this.applySync(payload); },
+
+      applySync(data) {
+        const st = this.state = data.state;
+        SoundFX.play(data.sound || 'tap');
+        this.flags.forEach(i => { if (st.revealed[i]) this.flags.delete(i); });
+        this.render();
+        if (!st.gameOver) return;
+        const [s0, s1] = st.scores, [p0, p1] = App.players, unit = st.goal ? ' quả mìn' : ' điểm';
+        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
+        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + unit], [p1, s1 + unit]]), w ? [w.id] : []);
+      },
+
+      cleanup() {}
     };
 
     /* ============================================================================
