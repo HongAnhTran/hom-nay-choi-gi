@@ -15,7 +15,7 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | **Caro XO** | Caro XO | Gomoku: five in a row wins. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. |
 | **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
-| **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Private note grid, three difficulty levels. |
+| **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells and bonus points. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
