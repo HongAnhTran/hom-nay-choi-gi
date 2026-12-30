@@ -202,6 +202,13 @@
     .caro .win { background: var(--mark); }
     .caro .aim { background: var(--mark-soft); box-shadow: inset 0 0 0 2px var(--mark); }
     .caro .aim svg { opacity: .55; }
+    .caro .prey { background: var(--mark-soft); } .caro .prey svg { opacity: .3; }
+    .caro .gone { background: var(--mark-soft); } .caro .fresh svg { opacity: 0; animation: eaten .7s; }
+    @keyframes eaten { from { opacity: 1; } 40% { opacity: 1; scale: 1.15; } to { opacity: 0; scale: .3; } }
+    .caro.mini { grid-template-columns: repeat(4, 30px); margin: 0; border: 1px solid var(--line-2); }
+    .caro.mini span { height: 30px; border-right: 1px solid var(--oly); } .caro.mini span:last-child { border-right: 0; }
+    .clue.eat { justify-content: center; color: var(--ink-2); }
+    @media (max-width: 350px) { .clue.eat { gap: 6px; } .caro.mini { grid-template-columns: repeat(4, 25px); } .caro.mini span { height: 25px; } }
     .stroke { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 
     /* Cờ vua */
@@ -711,14 +718,24 @@
       }[s]));
     }
 
+    // Hình ví dụ trong luật ăn quân: X kẹp hai đầu, hai quân O ở giữa biến mất
+    const caroClue = () => {
+      const row = list => `<div class="caro mini">${list.map(([m, c]) => `<span class="${c}" style="color:${PLAYER_COLORS[m === 'O' ? 1 : 0]}">${m === 'X' ? MARK_X : m === 'O' ? MARK_O : ''}</span>`).join('')}</div>`;
+      return row([['X', ''], ['O', 'prey'], ['O', 'prey'], ['X', 'aim']]) + '<svg viewBox="0 0 24 24" class="stroke" width="22"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' + row([['X', ''], ['', 'gone'], ['', 'gone'], ['X', '']]);
+    };
+
     // Hình ví dụ trong luật săn mìn: số 2 ở giữa chỉ còn 2 ô chưa mở
     const mineClue = () => `<div class="mines mini" style="--n:3" aria-hidden="true">${['M', 'M', '1', '2', '2', '1', '', '', ''].map((v, i) =>
       v === 'M' ? `<span class="shut"><svg viewBox="0 0 24 24" fill="none">${MINE}</svg></span>` : `<span class="${i === 4 ? 'last' : ''}" style="color:${v === '1' ? '#3a66b5' : '#1d7d54'}">${v}</span>`).join('')}</div>`;
 
     const GAMES_CATALOG = [
       { id: 'caro', title: 'Caro XO', kind: 'Nối 5 quân liền nhau trước là thắng.', minP: 2, maxP: 2,
-        rules: `<p>Hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>
-          <p>Trên điện thoại: chạm một ô để ngắm, chạm lần nữa để đặt quân.</p>` },
+        rules: (online, opts) => (opts && opts.level === 2
+          ? `<p><b>Khó: có ăn quân.</b> Vẫn thay nhau đánh X và O. Thắng khi <b>nối 5 quân</b>, hoặc <b>ăn đủ 10 quân</b> của người kia.</p>
+          <div class="clue eat">${caroClue()}</div>
+          <p><b>Kẹp đúng 2 quân</b> liền nhau ở hai đầu thì ăn 2 quân đó, tính cả ngang, dọc và chéo. Tự đánh vào giữa thì không bị ăn.</p>`
+          : `<p><b>Dễ:</b> hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>`)
+          + '<p>Trên điện thoại: chạm một ô để ngắm, chạm lần nữa để đặt quân. Ván sau đổi người đi trước.</p>' },
       { id: 'find100', title: 'Săn số', kind: 'Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng.', minP: 2, maxP: 2,
         rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến <b>100</b>.</p><p>${online
           ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
@@ -779,6 +796,7 @@
 
     // Lựa chọn trước ván (hiện dưới phần luật). Mặc định là def, không có thì lấy giá trị đầu tiên
     const GAME_OPTIONS = {
+      caro: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
@@ -2020,123 +2038,6 @@
     };
 
     /* ============================================================================
-     * GAME 2: CỜ CARO - GOMOKU 15x15 (2 NGƯỜI | VỞ Ô LY)
-     * ============================================================================ */
-    GameEngine.modules.caro = {
-      SIZE: 15,
-      state: null,
-
-      aim: null, // ô đang ngắm trên màn hình cảm ứng
-
-      init(stage, seed) {
-        this.state = {
-          grid: Array(225).fill(null), turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1,
-          lastMove: -1, winLine: [], winnerIdx: null, draw: false
-        };
-        this.aim = null;
-        this.render();
-      },
-
-      render() {
-        const st = this.state;
-        const over = st.winnerIdx !== null || st.draw;
-        const turnP = App.players[st.turnIdx];
-        const mine = !over && (App.mode === 'local' || turnP.id === App.myId);
-        const marks = [MARK_X, MARK_O];
-        const cells = st.grid.map((v, i) => {
-          const aim = this.aim === i;
-          const who = aim ? st.turnIdx : v;
-          const cls = st.winLine.includes(i) ? 'win' : aim ? 'aim' : st.lastMove === i ? 'last' : '';
-          return `<button class="${cls}" ${who !== null ? `style="color:${colorOf(App.players[who])}"` : ''} aria-label="Hàng ${Math.floor(i / 15) + 1} cột ${i % 15 + 1}${v !== null ? (v ? ', O' : ', X') : ''}" onclick="GameEngine.modules.caro.clickCell(${i})">${who !== null ? marks[who] : ''}</button>`;
-        }).join('');
-        UI.stage(`
-          ${UI.seats(App.players.map((p, i) => ({ p, on: !over && st.turnIdx === i, mark: marks[i] })))}
-          <p class="status">${st.draw ? 'Hết chỗ, hòa nhau' : over ? `<b>${escapeHtml(App.players[st.winnerIdx].name)}</b> nối được 5 quân` : UI.turnText(turnP)}</p>
-          <div class="caro">${cells}</div>
-          ${COARSE && !over ? `<p class="hintline">${this.aim !== null ? 'Chạm lại ô vàng để đặt quân' : mine ? 'Chạm một ô để ngắm trước' : ''}</p>` : ''}`);
-        UI.noteTurn(mine);
-      },
-
-      clickCell(idx) {
-        const st = this.state;
-        if (st.winnerIdx !== null || st.draw || st.grid[idx] !== null) return;
-        const turnP = App.players[st.turnIdx];
-        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
-        if (COARSE && this.aim !== idx) {
-          SoundFX.play('tap');
-          this.aim = idx;
-          return this.render();
-        }
-        App.sendGameAction({ type: 'PLACE', idx }, turnP.id);
-      },
-
-      onHostAction(actorId, payload) {
-        const st = this.state;
-        if (st.winnerIdx !== null || st.draw || payload.type !== 'PLACE') return;
-        const turnPlayer = App.players[st.turnIdx];
-        if (turnPlayer.id !== actorId) return;
-        const idx = payload.idx;
-        if (idx < 0 || idx >= 225 || st.grid[idx] !== null) return;
-
-        st.grid[idx] = st.turnIdx;
-        st.lastMove = idx;
-
-        const winCells = this.checkFive(st.grid, idx, st.turnIdx);
-        if (winCells) {
-          st.winLine = winCells;
-          st.winnerIdx = st.turnIdx;
-        } else if (st.grid.every(c => c !== null)) {
-          st.draw = true;
-        } else {
-          st.turnIdx = 1 - st.turnIdx;
-        }
-
-        if (App.mode === 'online') {
-          App.broadcast({ type: 'GAME_SYNC', payload: st });
-        }
-        this.applySync(st);
-      },
-
-      onClientSync(payload) {
-        this.applySync(payload);
-      },
-
-      applySync(newState) {
-        this.state = newState;
-        this.aim = null;
-        SoundFX.play('tap');
-        this.render();
-        if (newState.winnerIdx !== null) {
-          const w = App.players[newState.winnerIdx];
-          GameEngine.announceWinner(`${w.name} thắng!`, '<p>Nối được 5 quân liền nhau.</p>', [w.id]);
-        } else if (newState.draw) {
-          GameEngine.announceWinner('Hòa nhau!', '<p>Bàn cờ đã kín chỗ.</p>');
-        }
-      },
-
-      checkFive(grid, lastIdx, mark) {
-        const r0 = Math.floor(lastIdx / 15);
-        const c0 = lastIdx % 15;
-        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
-        for (const [dr, dc] of dirs) {
-          const line = [lastIdx];
-          for (let step = 1; step < 5; step++) {
-            const r = r0 + dr * step, c = c0 + dc * step;
-            if (r >= 0 && r < 15 && c >= 0 && c < 15 && grid[r * 15 + c] === mark) line.push(r * 15 + c);
-            else break;
-          }
-          for (let step = 1; step < 5; step++) {
-            const r = r0 - dr * step, c = c0 - dc * step;
-            if (r >= 0 && r < 15 && c >= 0 && c < 15 && grid[r * 15 + c] === mark) line.push(r * 15 + c);
-            else break;
-          }
-          if (line.length >= 5) return line;
-        }
-        return null;
-      }
-    };
-
-    /* ============================================================================
      * GAME 3: CỜ VUA - CHESS (2 NGƯỜI | THƯ VIỆN CHESS.JS CHUẨN QUỐC TẾ)
      * ============================================================================ */
     GameEngine.modules.chess = {
@@ -3186,6 +3087,144 @@
         const [s0, s1] = st.scores, [p0, p1] = App.players, unit = st.hunt ? ' quả mìn' : ' điểm';
         const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
         GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + unit], [p1, s1 + unit]]), w ? [w.id] : []);
+      },
+
+      cleanup() {}
+    };
+
+    /* ==========================================================================
+     * CARO XO: DỄ nối 5 quân, KHÓ thêm luật kẹp hai đầu để ăn quân
+     * ========================================================================== */
+    GameEngine.modules.caro = {
+      SIZE: 15,
+      EAT_GOAL: 10,
+      options: { level: 1 },
+      state: null,
+      aim: null,       // ô đang ngắm trên màn hình cảm ứng
+      lastFirst: null, // màu của người đi trước ván gần nhất, để ván sau đổi lại
+
+      prepareHostInitData(seed, customInit = {}) {
+        const seats = App.players.map(p => p.colorIdx), last = seats.indexOf(this.lastFirst);
+        return { level: customInit.level || 1, first: seats[last >= 0 ? 1 - last : Math.random() < 0.5 ? 0 : 1] };
+      },
+
+      init(stage, seed, initData = {}) {
+        this.options = { level: initData.level === 2 ? 2 : 1 };
+        this.lastFirst = initData.first;
+        this.aim = null;
+        this.fresh = false;
+        this.state = {
+          grid: Array(this.SIZE * this.SIZE).fill(null), turnIdx: Math.max(0, App.players.findIndex(p => p.colorIdx === initData.first)),
+          lastMove: -1, winLine: [], winnerIdx: null, draw: false,
+          eaten: [0, 0],   // số quân mỗi người đã ăn
+          gone: []         // các ô vừa bị ăn ở nước gần nhất
+        };
+        this.render();
+      },
+
+      // Đi từ một ô theo một hướng, ra ngoài bàn thì trả về -1
+      step(i, dr, dc, k) {
+        const r = Math.floor(i / this.SIZE) + dr * k, c = i % this.SIZE + dc * k;
+        return r >= 0 && r < this.SIZE && c >= 0 && c < this.SIZE ? r * this.SIZE + c : -1;
+      },
+
+      // Những quân bị ăn nếu người who đặt vào ô i: đúng 2 quân đối thủ liền nhau, đầu kia đã có quân mình
+      preyOf(i, who) {
+        if (this.options.level !== 2 || this.state.grid[i] !== null) return [];
+        const g = this.state.grid, out = [];
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const [a, b, end] = [1, 2, 3].map(k => this.step(i, dr, dc, k));
+          if (end >= 0 && g[a] === 1 - who && g[b] === 1 - who && g[end] === who) out.push(a, b);
+        }
+        return out;
+      },
+
+      lineOf(i, who) {
+        for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+          const line = [i];
+          for (const s of [1, -1]) for (let k = 1, j; (j = this.step(i, dr, dc, k * s)) >= 0 && this.state.grid[j] === who; k++) line.push(j);
+          if (line.length >= 5) return line;
+        }
+        return null;
+      },
+
+      render() {
+        const st = this.state, hard = this.options.level === 2, M = 'GameEngine.modules.caro';
+        const over = st.winnerIdx !== null || st.draw;
+        const turnP = App.players[st.turnIdx];
+        const mine = !over && (App.mode === 'local' || turnP.id === App.myId);
+        const marks = [MARK_X, MARK_O];
+        const prey = this.aim !== null ? this.preyOf(this.aim, st.turnIdx) : [];
+        const cells = st.grid.map((v, i) => {
+          const aim = this.aim === i, gone = v === null && !aim && st.gone.includes(i);
+          const who = aim ? st.turnIdx : gone && this.fresh ? 1 - st.grid[st.lastMove] : v;
+          const cls = st.winLine.includes(i) ? 'win' : aim ? 'aim' : prey.includes(i) ? 'prey' : gone ? `gone ${this.fresh ? 'fresh' : ''}` : st.lastMove === i ? 'last' : '';
+          return `<button class="${cls}" ${who !== null ? `style="color:${colorOf(App.players[who])}"` : ''} aria-label="Hàng ${Math.floor(i / 15) + 1} cột ${i % 15 + 1}${v !== null ? (v ? ', O' : ', X') : ''}" onclick="${M}.clickCell(${i})" ${hard && !COARSE && mine && v === null ? `onmouseenter="${M}.peek(${i})" onmouseleave="${M}.peek()"` : ''}>${who !== null ? marks[who] : ''}</button>`;
+        }).join('');
+        this.fresh = false;
+        const ate = st.gone.length ? `${UI.isMe(App.players[st.grid[st.lastMove]]) ? 'Bạn' : escapeHtml(App.players[st.grid[st.lastMove]].name)} ăn ${st.gone.length} quân. ` : '';
+        const status = st.draw ? 'Hết chỗ, hòa nhau'
+          : over ? `<b>${escapeHtml(App.players[st.winnerIdx].name)}</b> ${st.winLine.length ? 'nối được 5 quân' : `ăn đủ ${this.EAT_GOAL} quân`}`
+          : ate + UI.turnText(turnP, st.lastMove < 0 ? ' đi trước' : '');
+        const hint = this.aim !== null ? `Chạm lại ô vàng để đặt quân${prey.length ? ` và ăn ${prey.length} quân` : ''}`
+          : hard ? `Nối 5 quân hoặc ăn đủ ${this.EAT_GOAL} quân là thắng` : COARSE && mine ? 'Chạm một ô để ngắm trước' : '';
+        UI.stage(`
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !over && st.turnIdx === i, mark: marks[i], sub: hard ? `Đã ăn ${st.eaten[i]} quân` : '' })))}
+          <p class="status">${status}</p>
+          <div class="caro">${cells}</div>
+          ${!over && (COARSE || hard) ? `<p class="hintline">${hint}</p>` : ''}`);
+        UI.noteTurn(mine);
+      },
+
+      // Máy có chuột: rê tới ô nào thì làm mờ những quân sẽ bị ăn
+      peek(i) {
+        const cells = document.querySelectorAll('.caro button'), prey = i === undefined ? [] : this.preyOf(i, this.state.turnIdx);
+        cells.forEach((el, k) => el.classList.toggle('prey', prey.includes(k)));
+      },
+
+      clickCell(idx) {
+        const st = this.state;
+        if (st.winnerIdx !== null || st.draw || st.grid[idx] !== null) return;
+        const turnP = App.players[st.turnIdx];
+        if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
+        if (COARSE && this.aim !== idx) {
+          SoundFX.play('tap');
+          this.aim = idx;
+          return this.render();
+        }
+        App.sendGameAction({ type: 'PLACE', idx }, turnP.id);
+      },
+
+      onHostAction(actorId, msg) {
+        const st = this.state, who = st.turnIdx, i = msg.idx;
+        if (st.winnerIdx !== null || st.draw || msg.type !== 'PLACE' || App.players[who].id !== actorId) return;
+        if (!Number.isInteger(i) || i < 0 || i >= st.grid.length || st.grid[i] !== null) return;
+        st.gone = this.preyOf(i, who);
+        st.grid[i] = who;
+        st.lastMove = i;
+        st.gone.forEach(k => { st.grid[k] = null; });
+        st.eaten[who] += st.gone.length;
+        st.winLine = this.lineOf(i, who) || [];
+        if (st.winLine.length || st.eaten[who] >= this.EAT_GOAL) st.winnerIdx = who;
+        else if (st.grid.every(c => c !== null)) st.draw = true;
+        else st.turnIdx = 1 - who;
+        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload: st });
+        this.applySync(st);
+      },
+
+      onClientSync(payload) { this.applySync(payload); },
+
+      applySync(st) {
+        this.state = st;
+        this.aim = null;
+        this.fresh = st.gone.length > 0;
+        SoundFX.play(this.fresh ? 'score' : 'tap');
+        this.render();
+        if (st.winnerIdx !== null) {
+          const w = App.players[st.winnerIdx];
+          GameEngine.announceWinner(`${w.name} thắng!`, `<p>${st.winLine.length ? 'Nối được 5 quân liền nhau.' : `Ăn đủ ${this.EAT_GOAL} quân.`}</p>`, [w.id]);
+        } else if (st.draw) GameEngine.announceWinner('Hòa nhau!', '<p>Bàn cờ đã kín chỗ.</p>');
       },
 
       cleanup() {}

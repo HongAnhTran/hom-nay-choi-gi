@@ -12,7 +12,7 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 
 | Name in the app | Meaning | Game |
 | --- | --- | --- |
-| **Caro XO** | Caro XO | Gomoku: five in a row wins. |
+| **Caro XO** | Caro XO | Gomoku: five in a row wins. On hard, you can also capture pairs. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. On hard, they swap places after every find. |
 | **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
 | **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
