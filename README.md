@@ -13,7 +13,7 @@
 | Tên trong game | Cách chơi |
 | --- | --- |
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. |
-| **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. |
+| **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. Mức khó: số đổi chỗ sau mỗi lần tìm. |
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
 | **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; ba mức khó. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |

@@ -189,6 +189,8 @@
     .sheet { position: relative; aspect-ratio: 360 / 460; background: #fff; border: 1px solid var(--line-2); border-radius: 6px; margin: 0 -8px; container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .num { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); display: grid; place-items: center; line-height: 1; border-radius: 50%; font-size: calc(var(--f) * 100cqw / 360); width: calc(var(--w) * 100cqw / 360); height: calc(var(--h) * 100cqw / 360); }
     .num.got { color: #a98797; box-shadow: 0 0 0 calc(2 * 100cqw / 360) var(--c); }
+    .swap button.num:not(.shake) { animation: swapin .22s; }
+    @keyframes swapin { from { scale: .3; opacity: 0; } }
     .shake { animation: shake .28s; background: #ffe0b8 !important; }
     @keyframes shake { 25% { translate: -4px; } 75% { translate: 4px; } }
 
@@ -710,7 +712,8 @@
       { id: 'find100', title: 'Săn số', kind: 'Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng.', minP: 2, maxP: 2,
         rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến hết.</p><p>${online
           ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
-          : 'Mỗi người lần lượt tìm một số. Đồng hồ chỉ chạy khi đến lượt bạn, ai tìm nhanh hơn thì thắng.'}</p>` },
+          : 'Mỗi người lần lượt tìm một số. Đồng hồ chỉ chạy khi đến lượt bạn, ai tìm nhanh hơn thì thắng.'}</p>
+          <p><b>Dễ:</b> 50 số.<br><b>Vừa:</b> 100 số.<br><b>Khó:</b> 50 số, cứ tìm được một số là các số còn lại đổi chỗ cho nhau.</p>` },
       { id: 'memory', title: 'Lật hình', kind: 'Nhớ vị trí, tìm cặp hình giống nhau.', minP: 2, maxP: 2,
         rules: `<p>Mỗi lượt lật 2 thẻ trong 15 giây.</p>
           <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
@@ -762,7 +765,7 @@
 
     // Lựa chọn trước ván (hiện dưới phần luật). Mặc định là def, không có thì lấy giá trị đầu tiên
     const GAME_OPTIONS = {
-      find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
+      find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Dễ'], [24, 'Vừa'], [22, 'Khó']] },
@@ -1835,18 +1838,20 @@
       options: { maxNum: 50 },
       state: null,
 
-      prepareHostInitData(seed, customInit) {
-        return { maxNum: customInit.maxNum || 50 };
-      },
+      // 1 Dễ, 2 Vừa: số đứng yên. 3 Khó: tìm xong mỗi số thì các số còn lại đổi chỗ cho nhau
+      LEVELS: { 1: { maxNum: 50, swap: false }, 2: { maxNum: 100, swap: false }, 3: { maxNum: 50, swap: true } },
+      prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
 
       turn: 0,
       timer: null,
 
       init(stage, seed, initData) {
-        const maxNum = initData.maxNum || 50;
-        this.options = { maxNum };
+        const level = this.LEVELS[initData.level] ? initData.level : 1, { maxNum, swap } = this.LEVELS[level];
+        this.options = { level };
+        this.swap = swap;
+        this.swapAt = 0;
         const rng = mulberry32(seed);
-        const board = this.scatter(maxNum, rng);
+        const board = this.scatter(maxNum, rng, swap);
         const scores = {};
         App.players.forEach(p => { scores[p.id] = 0; });
         this.state = { maxNum, board, target: 1, owners: {}, scores, finished: false };
@@ -1860,14 +1865,14 @@
 
       // Rải số ngẫu nhiên trên giấy 360×460: to nhỏ, nghiêng ngả, đậm nhạt khác nhau, không đè lên nhau.
       // Hai máy cùng seed nên ra đúng một tờ giấy.
-      scatter(maxNum, rng) {
+      scatter(maxNum, rng, swap) {
         const W = 360, H = 460;
         const [small, big] = maxNum === 50 ? [15, 38] : [13, 26];
         const inks = ['#46192d', '#3a66b5', '#7a4a96', '#b04a34', '#2d6b57'];
         for (let shrink = 1; ; shrink *= 0.94) {
           const items = seededShuffle(Array.from({ length: maxNum }, (_, i) => i + 1), rng).map(n => {
             const f = (small + (big - small) * Math.pow(rng(), 1.6)) * shrink;
-            const w = Math.max(24, f * (0.66 * String(n).length) + 5), h = Math.max(24, f + 5);
+            const w = Math.max(24, f * 0.66 * (swap ? 2 : String(n).length) + 5), h = Math.max(24, f + 5);
             return { n, f, w, h, r: rng() * 70 - 35, ink: inks[Math.floor(rng() * inks.length)], wt: rng() < 0.4 ? 500 : 700 };
           }).sort((a, b) => b.w - a.w);
           const done = [];
@@ -1928,12 +1933,12 @@
         }).join('');
         UI.stage(`${seats}
           <div class="target">${st.finished ? 'Đã tìm hết' : `${local ? escapeHtml(App.players[this.turn].name) + ' tìm số' : 'Tìm số'} <b>${st.target}</b>`}</div>
-          <div class="sheet" onclick="GameEngine.modules.find100.tapSheet(event)">${cells}</div>`);
+          <div class="sheet ${this.swap && st.target > 1 ? 'swap' : ''}" onclick="GameEngine.modules.find100.tapSheet(event)">${cells}</div>`);
       },
 
 
       tapNumber(num, el) {
-        if (this.state.finished) return;
+        if (this.state.finished || performance.now() - this.swapAt < 250) return; // số vừa đổi chỗ, bỏ qua cú chạm đang dở
         if (num !== this.state.target) {
           SoundFX.play('error');
           el.classList.remove('shake');
@@ -1945,32 +1950,26 @@
         App.sendGameAction({ type: 'CLAIM', num }, App.mode === 'local' ? App.players[this.turn].id : App.myId);
       },
 
-      onHostAction(actorId, payload) {
+      onHostAction(actorId, msg) {
         const st = this.state;
-        if (st.finished || payload.type !== 'CLAIM') return;
-        // Kiểm tra chính xác số mục tiêu (chống 2 người bấm cùng lúc lệch nhịp)
-        if (payload.num !== st.target) return;
-
+        if (st.finished || msg.type !== 'CLAIM' || msg.num !== st.target) return; // hai người chạm cùng lúc thì chỉ tính người tới trước
         st.owners[st.target] = actorId;
         st.scores[actorId] = (st.scores[actorId] || 0) + 1;
         st.target++;
+        st.finished = st.target > st.maxNum;
+        const data = { target: st.target, owners: st.owners, scores: st.scores, finished: st.finished };
+        if (this.swap) data.order = this.reorder();
+        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload: data });
+        this.applySync(data);
+      },
 
-
-        if (st.target > st.maxNum) {
-          st.finished = true;
-        }
-
-        const syncData = {
-          target: st.target,
-          owners: st.owners,
-          scores: st.scores,
-          finished: st.finished,
-          lastActor: actorId
-        };
-        if (App.mode === 'online') {
-          App.broadcast({ type: 'GAME_SYNC', payload: syncData });
-        }
-        this.applySync(syncData);
+      // Số ở từng chỗ sau khi đổi: số đã tìm đứng yên, mọi số còn lại đều sang chỗ khác
+      reorder() {
+        const st = this.state, order = st.board.map(b => b.n);
+        const left = seededShuffle(order.map((n, i) => i).filter(i => !st.owners[order[i]]), Math.random);
+        const nums = left.map(i => order[i]);
+        left.forEach((i, k) => { order[i] = nums[(k + 1) % nums.length]; });
+        return order;
       },
 
       onClientSync(payload) {
@@ -1980,6 +1979,10 @@
       applySync(data) {
         const { target, owners, scores, finished } = data;
         Object.assign(this.state, { target, owners, scores, finished });
+        if (data.order) {
+          this.state.board.forEach((b, i) => { b.n = data.order[i]; });
+          this.swapAt = performance.now();
+        }
         SoundFX.play('score');
         const local = App.mode === 'local';
         if (local) {
