@@ -15,7 +15,7 @@
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. |
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. |
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
-| **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; ba mức khó. |
+| **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; có bảng ghi chú riêng, ba mức khó. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
