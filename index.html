@@ -294,9 +294,8 @@
     .ncol .btn { padding: 0; min-height: 46px; font-size: 20px; border-radius: 8px; }
     .ncol .out { color: #c9a3b1; text-decoration: line-through; } .ncol .sure { background: #dff1e8; border-color: var(--green); color: var(--green); }
     .nt { min-width: 0; height: 28px; padding: 0; border-radius: 6px; background: #fff; color: #94707e; font-size: 13px; line-height: 1; box-shadow: inset 0 0 0 1px var(--line); position: relative; }
-    .nt.no, .nt.auto { background: #f3dbe3; color: #c9a3b1; box-shadow: none; }
-    .nt.no::after, .nt.auto::after { content: ''; position: absolute; left: 20%; right: 20%; top: 50%; height: 2px; background: #b0708a; transform: rotate(-35deg); }
-    .nt.auto::after { opacity: .45; }
+    .nt.no { background: #f3dbe3; color: #c9a3b1; box-shadow: none; }
+    .nt.no::after { content: ''; position: absolute; left: 20%; right: 20%; top: 50%; height: 2px; background: #b0708a; transform: rotate(-35deg); }
     .nt.yes { background: var(--green); color: #fff; font-weight: 700; box-shadow: none; }
     .nt.drop { background: none; box-shadow: none; color: #b0708a; font-size: 12px; height: 24px; }
     .guesses { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
@@ -3099,21 +3098,12 @@
       },
       back() { SoundFX.play('tap'); this.input.pop(); this.render(); },
 
-      // Trạng thái một ô ghi chú. Phần hiển nhiên thì app tự ghi: không đúng chỗ nào thì loại các vị trí đó,
-      // không có số nào thì loại hẳn số; đã chắc một chỗ thì các ô cùng hàng (và cùng số, nếu không trùng) bị loại theo
-      note(d, i) {
-        const st = this.state, own = this.notes[d + '-' + i];
-        if (own) return own;
-        if (st.hist.some(g => (g.a + g.b === 0 && g.code.includes(d)) || (g.a === 0 && g.code[i] === d))) return 'auto';
-        for (let k = 0; k < 10; k++) if (String(k) !== d && this.notes[k + '-' + i] === 'yes') return 'auto';
-        if (!st.dup) for (let k = 0; k < st.len; k++) if (k !== i && this.notes[d + '-' + k] === 'yes') return 'auto';
-        return '';
-      },
+      // Ghi chú hoàn toàn do người chơi tự đánh dấu, app không suy luận giúp
       toggleNote(d, i) {
         SoundFX.play('tap');
         const key = d + '-' + i, now = this.notes[key];
         if (now === 'yes') delete this.notes[key];
-        else this.notes[key] = now === 'no' || this.note(d, i) === 'auto' ? 'yes' : 'no';
+        else this.notes[key] = now === 'no' ? 'yes' : 'no';
         App.store('tutaphub_note', '1');
         this.render();
       },
@@ -3146,7 +3136,7 @@
           : `${escapeHtml(st.msg)} ${UI.turnText(p, ' đoán')}`;
         const slots = Array.from({ length: st.len }, (_, i) => `<b class="${play && i === this.input.length ? 'cur' : ''}">${this.input[i] || ''}</b>`).join('');
         const board = [...'1234567890'].map(d => {
-          const marks = Array.from({ length: st.len }, (_, i) => this.note(d, i)), out = marks.every(m => m === 'no' || m === 'auto');
+          const marks = Array.from({ length: st.len }, (_, i) => this.notes[d + '-' + i] || ''), out = marks.every(m => m === 'no');
           const used = !st.dup && this.input.includes(d);
           return `<div class="ncol"><button class="btn ${out ? 'out' : marks.includes('yes') ? 'sure' : ''}" ${used || !play ? 'disabled' : ''} aria-label="Nhập số ${d}" onclick="${M}.press('${d}')">${d}</button>${
             marks.map((m, i) => `<button class="nt ${m}" aria-label="Ghi chú số ${d} ở ô ${i + 1}: ${m === 'yes' ? 'chắc chắn' : m ? 'đã loại' : 'chưa rõ'}" onclick="${M}.toggleNote('${d}', ${i})">${i + 1}</button>`).join('')}<button class="nt drop" aria-label="Loại hẳn số ${d}" title="Loại hẳn số ${d}" onclick="${M}.dropDigit('${d}')">✕</button></div>`;
