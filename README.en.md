@@ -19,8 +19,8 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells and bonus points. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
-| **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
 | **Cờ gánh** | Carrying chess | A folk game from Quảng Nam: step between two enemy pieces and both turn to your colour. |
+| **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
 | **Cờ vua** | Chess | Chess with full international rules and move hints. |
 
 ![Screens of all ten games](docs/games.png)

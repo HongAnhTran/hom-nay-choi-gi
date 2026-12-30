@@ -19,8 +19,8 @@
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
-| **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
 | **Cờ gánh** | Trò dân gian xứ Quảng: đi vào giữa hai quân đối thủ là cả hai đổi thành màu của mình. |
+| **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
 | **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 
 ![Màn hình của 10 trò chơi](docs/games.png)
