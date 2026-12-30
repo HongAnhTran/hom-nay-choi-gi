@@ -144,7 +144,7 @@
     .code { font-size: 30px; font-weight: 700; letter-spacing: .14em; line-height: 1.1; color: var(--main); }
     .people { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; list-style: none; margin: 0; padding: 0; }
     .person { display: flex; align-items: center; gap: 8px; min-height: 50px; min-width: 0; padding: 4px 12px; border-radius: 10px; background: var(--bg); }
-    @media (max-width: 350px) { .entry .btn { padding: 0 9px; } .entry .btn:not(.main) { padding: 0 7px; } .panel { padding: 10px; } .person { padding: 4px 8px; gap: 5px; } .person input, .person .nm { font-size: 14px; } }
+    @media (max-width: 350px) { .panel { padding: 10px; } .person { padding: 4px 8px; gap: 5px; } .person input, .person .nm { font-size: 14px; } }
     .person.empty { background: none; border: 1.5px dashed var(--line-2); color: var(--ink-2); font-size: 14px; justify-content: center; }
     .person input { width: 100%; min-width: 0; min-height: 42px; border: 0; background: none; font-weight: 600; padding: 0 4px; border-radius: 6px; }
     .person b { font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -293,24 +293,21 @@
     .buzz:not(:disabled) { background: var(--c); border-color: var(--c); color: #fff; min-width: 0; overflow-wrap: anywhere; }
 
     /* Đoán mật mã */
-    .entry { display: flex; gap: 6px; align-items: stretch; }
-    .entry .btn { padding: 0 14px; } .entry .btn:not(.main) { padding: 0 11px; }
-    .slots { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
-    .slots b { height: 52px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 25px; font-weight: 700; }
-    .slots b.cur { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
-    .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .keys .btn { font-size: 20px; min-height: 46px; padding: 0; }
+    .code-head { grid-template-columns: 44px 1fr 44px; }
+    .slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+    .slots button { height: 58px; padding: 2px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 700; min-width: 0; }
+    .slots .cur { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
+    .slots small { display: flex; flex-wrap: wrap; justify-content: center; font-size: 14px; line-height: 17px; font-weight: 600; color: var(--ink-2); } .slots small i { font-style: normal; width: 13px; text-align: center; }
+    .slots .bin { font-size: 13px; line-height: 1.25; font-weight: 600; color: #94707e; background: #f3dbe3; border-style: dashed; }
+    .keys { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
+    .keys .btn { font-size: 20px; min-height: 48px; padding: 0; }
     .n-no.n-no { background: #f3dbe3; border-color: #f3dbe3; color: #b98a9b; text-decoration: line-through; text-decoration-thickness: 2px; }
-    .n-mid.n-mid { background: #ffe08a; border-color: #d9a21b; color: #4a3200; }
-    .n-ok.n-ok { background: var(--green); border-color: var(--green); color: #fff; }
-    .guesses { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-    .guesses li { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-top: 1px solid var(--line); }
-    .guesses li:first-child { border-top: 0; }
-    .gdigits { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 42px); gap: 4px; }
-    .gdigits button { height: 36px; min-width: 0; padding: 0; background: none; border: 1px solid transparent; border-radius: 7px; font-size: 20px; font-weight: 700; color: var(--ink); }
-    .guesses .ab { flex: none; width: 82px; display: grid; font-size: 13px; line-height: 1.4; }
-    .guesses .ab span { display: block; }
-    .guesses .ab .a { color: var(--green); font-weight: 700; } .guesses .ab .b { color: #8a5a00; font-weight: 700; } .guesses .ab .z { color: #94707e; }
+    .n-in.n-in { background: #ffe08a; border-color: #d9a21b; color: #4a3200; }
+    .guesses { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
+    .guesses th { font-size: 12px; font-weight: 600; padding: 5px 0 3px; white-space: nowrap; } .guesses th.a, .guesses th.b { width: 66px; }
+    .guesses td { height: 32px; padding: 0; text-align: center; font-size: 17px; border-top: 1px solid var(--line); } .guesses td:first-child { width: 30px; } .guesses td .dot { display: inline-block; vertical-align: middle; }
+    .guesses .d { font-size: 19px; font-weight: 700; } .guesses .out { color: #c9a3b1; font-weight: 500; text-decoration: line-through; }
+    .guesses .a { color: var(--green); font-weight: 700; } .guesses .b { color: #8a5a00; font-weight: 700; } .guesses .z { color: #c0a1ad; }
 
     /* Dò mìn */
     .mines { display: grid; grid-template-columns: repeat(var(--n, 9), 1fr); gap: 2px; background: #e4b2c3; border: 2px solid #e4b2c3; border-radius: 8px; overflow: hidden; margin: 0 -8px; user-select: none; }
@@ -748,11 +745,12 @@
           <p><b>Dễ:</b> 16 thẻ, xem trước 5 giây, được tráo 2 thẻ.<br><b>Vừa:</b> 16 thẻ, xem trước 5 giây, được đẩy cả hàng hoặc cột đi một ô.<br><b>Khó:</b> 24 thẻ, đẩy hàng hoặc cột, không xem trước.</p>
           <p>Ai ăn nhiều cặp hơn thì thắng.</p>` },
       { id: 'mastermind', title: 'Đoán mật mã', kind: 'Cùng giải một mật mã, ai phá trước?', minP: 2, maxP: 2,
-        rules: `<p>Thay phiên đoán, mỗi lượt 30 giây. <b>Cả hai cùng thấy</b> gợi ý của nhau:</p>
-          <ul><li><b>Đúng chỗ</b> (chấm xanh): số đúng cả vị trí.</li>
-          <li><b>Sai chỗ</b> (chấm vàng): có trong mật mã nhưng ở vị trí khác.</li></ul>
+        rules: `<p>Thay phiên đoán. <b>Cả hai cùng thấy</b> gợi ý của nhau:</p>
+          <ul><li><b>Đúng chỗ</b>: số đúng cả vị trí.</li>
+          <li><b>Sai chỗ</b>: có trong mật mã nhưng ở vị trí khác.</li></ul>
           <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai phá được <b>2 mật mã</b> trước thì thắng.</p>
-          <p><b>Dễ:</b> 4 số khác nhau. <b>Vừa:</b> 5 số khác nhau. <b>Khó:</b> 5 số, có thể trùng.</p>` },
+          <p><b>Dễ:</b> 4 số khác nhau, 90 giây mỗi lượt.<br><b>Vừa:</b> 5 số khác nhau, 2 phút.<br><b>Khó:</b> 5 số, có thể trùng, 2 phút.</p>
+          <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để đoán chỗ có mìn.', minP: 2, maxP: 2,
         rules: (online, opts) => opts && opts.level === 2
           ? `<p><b>Khó: đi săn mìn.</b> Thay nhau chạm vào ô bạn nghĩ là <b>có mìn</b>. Tìm hết <b>25 quả</b> thì hết trận, ai tìm được nhiều hơn thì thắng.</p>
@@ -2720,9 +2718,8 @@
      * ĐOÁN MẬT MÃ: hai người cùng giải một mật mã, thay phiên đoán và thấy hết gợi ý của nhau
      * ============================================================================ */
     GameEngine.modules.mastermind = {
-      LEVELS: { 1: { len: 4, dup: false }, 2: { len: 5, dup: false }, 3: { len: 5, dup: true } },
+      LEVELS: { 1: { len: 4, dup: false, secs: 90 }, 2: { len: 5, dup: false, secs: 120 }, 3: { len: 5, dup: true, secs: 120 } },
       GOAL: 2,          // phá được chừng này mật mã thì thắng ván
-      TURN_MS: 30000,
       REST_MS: 4500,    // nghỉ giữa hai mật mã để cả hai xem đáp án
       timer: null,
 
@@ -2732,9 +2729,12 @@
         const level = this.LEVELS[initData.level] ? initData.level : 1;
         this.cleanup();
         this.options = { level };
-        this.input = [];
-        this.notes = {};      // tô riêng của máy này: { 'số': 'no', 'số-vị trí': 'mid' | 'ok' }
-        this.noteKey = '';    // các dấu tô thuộc mật mã nào
+        this.clearInput();
+        this.seed = seed;
+        this.noteMode = false;
+        this.box = 'no';      // ô đang ghi nháp: 'no' là ô "Không có", còn lại là thứ tự ô đoán
+        this.notes = {};      // nháp riêng của máy này: { 'no-3': 1, '0-7': 1 }
+        this.noteKey = '';    // nháp thuộc mật mã nào
         this.round = 1;
         this.endAt = 0;
         this.secret = null;   // chỉ có ở máy chủ phòng
@@ -2754,8 +2754,9 @@
       },
 
       startTurn(sound) {
-        this.arm(this.TURN_MS + 500);
-        this.sync(sound, this.TURN_MS);
+        const ms = this.state.secs * 1000;
+        this.arm(ms + 500);
+        this.sync(sound, ms);
       },
       arm(ms) {
         clearTimeout(this.timer);
@@ -2817,10 +2818,12 @@
         const st = this.state = state;
         if (st.round !== this.round) { // sang mật mã mới
           this.round = st.round;
-          this.input = [];
+          this.clearInput();
+          this.noteMode = false;
+          this.box = 'no';
         }
         this.loadNotes();
-        if (App.mode === 'local' || st.phase !== 'play') this.input = [];
+        if (App.mode === 'local' || st.phase !== 'play') this.clearInput();
         this.endAt = left ? Date.now() + left : 0;
         GameEngine.modules.memory.runClock.call(this);
         SoundFX.play(sound || 'tap');
@@ -2829,38 +2832,59 @@
         const k = st.wins[0] >= this.GOAL ? 0 : 1, w = App.players[k];
         GameEngine.announceWinner(`${w.name} thắng!`, `<p>Mật mã cuối là <b>${st.answer}</b>.</p>` + UI.rank([k, 1 - k].map(i => [App.players[i], `Phá ${st.wins[i]} mật mã`])), [w.id]);
       },
-      paintClock(el) { GameEngine.modules.memory.paintClock.call(this, el); },
+      paintClock(el) {
+        const s = this.endAt ? Math.max(0, Math.ceil((this.endAt - Date.now()) / 1000)) : -1;
+        el.textContent = s < 0 ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        el.classList.toggle('low', s >= 0 && s <= 10);
+      },
 
+      // Số đang soạn: ô trống là undefined, at là ô sắp điền
+      clearInput() { this.input = []; this.at = 0; },
+      full() { return Array.from({ length: this.state.len }, (_, i) => this.input[i]).every(Boolean); },
+      nextEmpty(from) {
+        const n = this.state.len;
+        for (let k = 0; k < n; k++) if (!this.input[(from + k) % n]) return (from + k) % n;
+        return from % n;
+      },
+
+      pick(i) {
+        SoundFX.play('tap');
+        if (this.noteMode) this.box = i; else this.at = i;
+        this.render();
+      },
       press(d) {
         const st = this.state;
         if (st.phase !== 'play') return;
-        if (this.input.length >= st.len || (!st.dup && this.input.includes(d))) return;
+        if (this.noteMode) return this.toggleNote(d);
+        if (!st.dup && this.input.includes(d)) return;
         SoundFX.play('tap');
-        this.input.push(d);
+        this.input[this.at] = d;
+        this.at = this.nextEmpty(this.at + 1);
         this.render();
       },
-      back() { SoundFX.play('tap'); this.input.pop(); this.render(); },
+      back() {
+        SoundFX.play('tap');
+        if (!this.input[this.at] || this.full()) for (let i = this.state.len - 1; i >= 0; i--) if (this.input[i]) { this.at = i; break; }
+        this.input[this.at] = undefined;
+        this.render();
+      },
 
-      // Dấu tô gắn với lần đoán đầu của mỗi mật mã: mã mới thì trống, tải lại trang giữa ván thì còn nguyên
+      // Nháp gắn với từng mật mã: mã mới thì trống, tải lại trang giữa ván thì còn nguyên
       loadNotes() {
-        const st = this.state, key = st.hist.length ? [App.roomCode, st.round, st.hist[0].who, st.hist[0].code].join('.') : '';
-        if (key && key === this.noteKey) return;
+        const key = [App.roomCode, this.seed, this.state.round].join('.');
+        if (key === this.noteKey) return;
         this.noteKey = key;
         let saved = null;
         try { saved = JSON.parse(sessionStorage.getItem('tutaphub_code_notes')); } catch (e) { /* bản lưu hỏng thì bỏ qua */ }
-        this.notes = key && saved && saved.key === key ? saved.notes : {};
+        this.notes = saved && saved.key === key ? saved.notes : {};
       },
-      // Người chơi tự tô, app không suy luận giúp. "Không có" áp cho cả con số, vàng và xanh áp cho đúng vị trí đó
-      noteOf(d, i) { return this.notes[d] || this.notes[d + '-' + i] || ''; },
-      toggleNote(d, i) {
+      toggleMode() { SoundFX.play('tap'); this.noteMode = !this.noteMode; this.render(); },
+      // Người chơi tự ghi, app không suy luận giúp
+      toggleNote(d) {
         SoundFX.play('tap');
-        const n = this.notes, key = d + '-' + i;
-        if (n[d]) { delete n[d]; n[key] = 'mid'; }
-        else if (n[key] === 'mid') n[key] = 'ok';
-        else if (n[key] === 'ok') delete n[key];
-        else n[d] = 'no';
-        App.store('tutaphub_note', '2');
-        try { sessionStorage.setItem('tutaphub_code_notes', JSON.stringify({ key: this.noteKey, notes: n })); } catch (e) { /* không lưu được thì vẫn chơi bình thường */ }
+        const k = this.box + '-' + d;
+        if (this.notes[k]) delete this.notes[k]; else this.notes[k] = 1;
+        try { sessionStorage.setItem('tutaphub_code_notes', JSON.stringify({ key: this.noteKey, notes: this.notes })); } catch (e) { /* không lưu được thì vẫn chơi bình thường */ }
         this.render();
       },
 
@@ -2869,7 +2893,7 @@
         if (App.mode === 'online' && p.id !== App.myId) return showToast(`Đang đến lượt ${p.name}.`);
         if (st.hist.some(g => g.code === code)) return showToast('Mã này đoán rồi, thử mã khác nhé.', 'warn');
         if (App.reconnecting) return showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
-        this.input = [];
+        this.clearInput();
         App.sendGameAction({ type: 'GUESS', code }, p.id);
         this.render();
       },
@@ -2881,24 +2905,26 @@
         const status = st.phase === 'wait' ? 'Đang đặt mật mã...'
           : st.answer ? `<b>${escapeHtml(App.players[st.hist[st.hist.length - 1].who].name)}</b> phá được mã <b>${st.answer}</b>!${st.phase === 'won' ? ' Mã tiếp theo sắp bắt đầu.' : ''}`
           : `${escapeHtml(st.msg)} ${UI.turnText(p, ' đoán')}`;
-        const slots = Array.from({ length: st.len }, (_, i) => `<b class="${play && i === this.input.length ? 'cur' : ''}">${this.input[i] || ''}</b>`).join('');
-        const names = { '': 'chưa tô', no: 'không có', mid: 'sai chỗ', ok: 'đúng chỗ' };
-        const keys = [...'1234567890'].map(d => {
-          const marks = Array.from({ length: st.len }, (_, i) => this.noteOf(d, i));
-          const mark = ['no', 'ok', 'mid'].find(m => marks.includes(m)) || '';
-          return `<button class="btn ${mark && 'n-' + mark}" ${!play || (!st.dup && this.input.includes(d)) ? 'disabled' : ''} aria-label="Nhập số ${d}" onclick="${M}.press('${d}')">${d}</button>`;
-        }).join('');
-        const list = st.hist.length ? `<ul class="guesses">${st.hist.slice().reverse().map(g => `<li style="--c:${colorOf(App.players[g.who])}"><span class="dot" title="${escapeHtml(App.players[g.who].name)}"></span><span class="gdigits">${
-            [...g.code].map((d, i) => { const m = this.noteOf(d, i); return `<button class="${m && 'n-' + m}" aria-label="Tô số ${d} ở vị trí ${i + 1}: ${names[m]}" onclick="${M}.toggleNote('${d}', ${i})">${d}</button>`; }).join('')
-          }</span><span class="ab">${g.a + g.b ? `<span class="${g.a ? 'a' : 'z'}">${g.a} đúng chỗ</span><span class="${g.b ? 'b' : 'z'}">${g.b} sai chỗ</span>` : '<span class="z">Không có<br>số nào</span>'}</span></li>`).join('')}</ul>${App.store('tutaphub_note') === '2' ? '' : '<p class="hintline">Muốn nháp thì chạm vào số đã đoán để đổi màu.</p>'}`
+        const note = this.noteMode, digits = [...'1234567890'];
+        const small = box => `<small>${digits.filter(d => this.notes[box + '-' + d]).map(d => `<i>${d}</i>`).join('')}</small>`;
+        const slots = Array.from({ length: st.len }, (_, i) =>
+          `<button class="${play && (note ? this.box === i : this.at === i) ? 'cur' : ''}" aria-label="Ô ${i + 1}" onclick="${M}.pick(${i})">${!note && this.input[i] || small(i)}</button>`).join('')
+          + (note ? `<button class="bin ${this.box === 'no' ? 'cur' : ''}" onclick="${M}.pick('no')">Không có</button>` : '');
+        const keys = digits.map(d => `<button class="btn ${this.notes['no-' + d] ? 'n-no' : note && this.notes[this.box + '-' + d] ? 'n-in' : ''}" ${
+          !play || (!note && !st.dup && this.input.includes(d)) ? 'disabled' : ''} aria-label="${note ? 'Nháp' : 'Nhập'} số ${d}" onclick="${M}.press('${d}')">${d}</button>`).join('');
+        const list = st.hist.length ? `<table class="guesses"><thead><tr><th></th><th colspan="${st.len}"></th><th class="a">Đúng chỗ</th><th class="b">Sai chỗ</th></tr></thead><tbody>${st.hist.slice().reverse().map(g =>
+            `<tr style="--c:${colorOf(App.players[g.who])}"><td><span class="dot" title="${escapeHtml(App.players[g.who].name)}"></span></td>${
+              [...g.code].map(d => `<td class="d ${this.notes['no-' + d] ? 'out' : ''}">${d}</td>`).join('')}<td class="${g.a ? 'a' : 'z'}">${g.a}</td><td class="${g.b ? 'b' : 'z'}">${g.b}</td></tr>`).join('')}</tbody></table>`
           : `<p class="hintline">${st.dup ? 'Mật mã 5 số, có thể có số trùng nhau' : `Mật mã ${st.len} số khác nhau`}. Gợi ý hiện ở đây cho cả hai cùng thấy.</p>`;
         UI.stage(`
           ${UI.seats(App.players.map((q, i) => ({ p: q, on: play && st.turnIdx === i, val: `${st.wins[i]}/${this.GOAL}` })))}
-          <div class="mem-head"><p class="status">${status}</p><b id="mem-clock" aria-hidden="true"></b></div>
-          ${st.phase === 'end' ? '' : `<div class="entry"><div class="slots">${slots}</div>
-            <button class="btn" aria-label="Xóa số vừa nhập" ${this.input.length ? '' : 'disabled'} onclick="${M}.back()">${icon('erase')}</button>
-            <button class="btn main" ${mine && this.input.length === st.len ? '' : 'disabled'} onclick="${M}.guess()">Đoán</button></div>
-          <div class="keys">${keys}</div>`}
+          <div class="mem-head code-head"><p class="status">${status}</p><b id="mem-clock" aria-hidden="true"></b></div>
+          ${st.phase === 'end' ? '' : `<div class="slots">${slots}</div>
+          <div class="keys">${keys}</div>
+          <div class="row"><button class="btn ${note ? 'on' : ''}" aria-pressed="${note}" ${play ? '' : 'disabled'} onclick="${M}.toggleMode()">${note ? 'Xong nháp' : 'Nháp'}</button>
+            ${note ? `<p class="muted grow" style="align-self:center">${this.box === 'no' ? 'Chạm những số bạn nghĩ không có' : `Chạm những số có thể ở ô ${this.box + 1}`}</p>`
+              : `<button class="btn" aria-label="Xóa số vừa nhập" ${this.input.some(Boolean) ? '' : 'disabled'} onclick="${M}.back()">${icon('erase')}</button>
+            <button class="btn main grow" ${mine && this.full() ? '' : 'disabled'} onclick="${M}.guess()">Đoán</button>`}</div>`}
           ${list}`);
         this.paintClock($('mem-clock'));
         UI.noteTurn(mine);
