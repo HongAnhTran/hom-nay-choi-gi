@@ -14,14 +14,14 @@
 | --- | --- |
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. |
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. |
-| **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo 2 thẻ úp. |
+| **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
 | **Đoán mật mã** | Suy luận ra 4 chữ số từ các lần đoán. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
 | **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
+| **Cờ gánh** | Trò dân gian xứ Quảng: đi vào giữa hai quân đối thủ là cả hai đổi thành màu của mình. |
 | **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
-| **Tiến lên** | Đánh hết bài trước là thắng, có chặt heo. |
 
 ![Màn hình của 10 trò chơi](docs/games.png)
 
@@ -39,7 +39,7 @@ Tạo phòng, chọn trò, đọc luật rồi cả hai cùng bấm **Sẵn sàn
 | Khóa màn hình hoặc chuyển sang Zalo là rớt mạng | Tự phát hiện mất kết nối, giữ chỗ 90 giây và nối lại đúng ván đang chơi |
 | Một người tự ý đổi trò khi ván đang hay | Đổi trò hoặc chơi lại giữa ván phải được người kia đồng ý |
 | Chủ phòng thoát là mất phòng | Người còn lại tự thành chủ phòng, mã và link mời giữ nguyên |
-| Lật hình kiểu cũ nhờ may và phải ngồi chờ | Lật trượt được tráo 2 thẻ úp trước mắt đối thủ, nên cả hai phải theo dõi suốt ván |
+| Lật hình kiểu cũ nhờ may và phải ngồi chờ | Lật trượt được đẩy cả hàng hoặc cột đi một ô, nên cả hai phải liên tục tính lại những gì đang nhớ |
 | Bấm nhầm trên bàn cờ caro nhỏ | Chạm một lần để ngắm, chạm lần nữa mới đặt quân |
 | Ô ăn quan rải quá nhanh, không hiểu vì sao được điểm | Diễn lại từng viên sỏi trên cả hai máy |
 | Trò tìm số xếp theo ô thì quá dễ | Rải số tự do trên giấy, to nhỏ và nghiêng khác nhau, không đè lên nhau |
@@ -57,7 +57,7 @@ flowchart LR
 
 - **Không cần máy chủ riêng.** Toàn bộ app là một file `index.html` trên GitHub Pages. Hai máy kết nối bằng WebRTC qua [PeerJS](https://peerjs.com/).
 - **Chủ phòng là trọng tài.** Máy khách chỉ gửi hành động. Máy chủ phòng kiểm tra luật rồi gửi lại trạng thái mới, nên hai bên luôn khớp nhau.
-- **Che thông tin mật.** Trong Tiến lên và Lật hình, máy khách chỉ nhận những lá bài hoặc hình mà mình được phép thấy. Lời giải Sudoku cũng chỉ nằm trên máy chủ phòng.
+- **Che thông tin mật.** Trong Lật hình, máy khách chỉ nhận hình của những thẻ đang ngửa. Lời giải Sudoku cũng chỉ nằm trên máy chủ phòng.
 - **Cùng một hạt giống ngẫu nhiên.** Bàn chơi được sinh từ một con số chung, nên hai máy tự vẽ ra cùng một bàn mà không phải gửi cả bàn qua mạng.
 - **Nối lại không mất ván.** Kiểm tra kết nối định kỳ, mỗi người có mã nhận diện riêng cho phòng, vào lại là nhận trạng thái mới nhất.
 - **Đề bài tự sinh ngay trên máy.** Bộ ba kiểm soát số bộ có sẵn trên bàn theo từng mức khó. Với Sudoku, mỗi ván app tự sinh một bảng ngẫu nhiên chỉ có 22 số cho sẵn, kiểm tra chỉ có một lời giải và không cần đoán. Độ khó dựa trên kiểu suy luận phải dùng, không chỉ dựa vào số ô cho sẵn.

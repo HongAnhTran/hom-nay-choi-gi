@@ -14,14 +14,14 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | --- | --- | --- |
 | **Caro XO** | Caro XO | Gomoku: five in a row wins. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. |
-| **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap two face-down cards. |
+| **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
 | **Đoán mật mã** | Crack the code | Bulls and cows: deduce a secret four-digit code. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells and bonus points. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
 | **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
+| **Cờ gánh** | Carrying chess | A folk game from Quảng Nam: step between two enemy pieces and both turn to your colour. |
 | **Cờ vua** | Chess | Chess with full international rules and move hints. |
-| **Tiến lên** | Moving forward | Vietnam's most popular card game: be first to play every card. |
 
 ![Screens of all ten games](docs/games.png)
 
@@ -39,7 +39,7 @@ Create a room, pick a game, read the rules, and both players tap **Sẵn sàng**
 | Locking the screen or switching apps drops the connection | Detects the loss, holds the seat for 90 seconds, and resumes the same match |
 | One player switches games mid-match | Switching or restarting needs the other player's consent |
 | The room dies when the host leaves | The remaining player becomes host, with the same code and link |
-| Classic memory pairs rely on luck and waiting | A miss lets you swap two face-down cards in plain sight, so both players must keep watching |
+| Classic memory pairs rely on luck and waiting | A miss lets you shift a whole row or column by one, so both players must keep updating what they remember |
 | Mis-taps on a small board | Gomoku uses one tap to aim and a second to place |
 | Ô ăn quan moves are hard to follow | Replays the sowing stone by stone on both devices |
 | A number grid is too easy to scan | Numbers are scattered freely, varied in size and angle, never overlapping |
@@ -57,7 +57,7 @@ flowchart LR
 
 - **No server of its own.** The whole app is one `index.html` on GitHub Pages. Devices connect over WebRTC through [PeerJS](https://peerjs.com/).
 - **Host-authoritative.** The guest sends actions only. The host validates them against the rules and returns the new state, which keeps both sides consistent.
-- **Hidden information stays hidden.** In tiến lên and lật hình, the guest receives only the cards or pictures they are allowed to see.
+- **Hidden information stays hidden.** In lật hình, the guest receives only the pictures currently face up.
 - **Seeded randomness.** Boards are generated from one shared number, so both devices draw the same board without sending it.
 - **Reconnection without losing the match.** A heartbeat spots dead connections, and a per-room identity token restores the player's seat and the latest state.
 - **Puzzles generated on the device.** Bộ ba controls how many valid trios are on the table at each level. In Sudoku, every match gets a new random grid with as few as 22 givens, checked to have one solution that needs no guessing. Difficulty is graded by the reasoning required, not only by the number of givens.
