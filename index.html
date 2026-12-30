@@ -285,12 +285,14 @@
 
     /* Đoán mật mã */
     .slots { display: flex; justify-content: center; gap: 10px; }
-    .slots b { width: 54px; height: 60px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 28px; font-weight: 700; }
+    .slots b { width: min(54px, 15vw); height: 58px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 28px; font-weight: 700; }
     .slots b.cur { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
     .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     .keys .btn { font-size: 20px; min-height: 50px; padding: 0; }
+    .keys .mk-no { color: #c9a3b1; text-decoration: line-through; background: #f8e9ee; } .keys .mk-yes { background: #dff1e8; border-color: var(--green); color: var(--green); }
+    .keys .pencil { border-style: dashed; }
     .guesses { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-    .guesses li { display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+    .guesses li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; }
     .guesses li:first-child { border-top: 0; }
     .guesses b { font-size: 20px; letter-spacing: .2em; font-weight: 700; line-height: 1.3; }
     .guesses .ab { flex: 1; text-align: right; }
@@ -710,13 +712,14 @@
         rules: `<p>Mỗi lượt lật 2 thẻ trong 15 giây.</p>
           <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
           <li><b>Khác hình:</b> thẻ úp lại, bạn được xáo trộn bàn để làm rối người kia, rồi đổi lượt.</li></ul>
-          <p><b>Vừa:</b> 16 thẻ, xem trước 5 giây, được tráo 2 thẻ.<br><b>Khó:</b> 16 thẻ, được đẩy cả hàng hoặc cột đi một ô.<br><b>Rất khó:</b> 24 thẻ, đẩy hàng hoặc cột, không xem trước.</p>
+          <p><b>Dễ:</b> 16 thẻ, xem trước 5 giây, được tráo 2 thẻ.<br><b>Vừa:</b> 16 thẻ, xem trước 5 giây, được đẩy cả hàng hoặc cột đi một ô.<br><b>Khó:</b> 24 thẻ, đẩy hàng hoặc cột, không xem trước.</p>
           <p>Ai ăn nhiều cặp hơn thì thắng.</p>` },
-      { id: 'mastermind', title: 'Đoán mật mã', kind: 'Suy luận ra 4 chữ số từ các lần đoán.', minP: 2, maxP: 2,
-        rules: `<p>Mật mã gồm <b>4 chữ số khác nhau</b>. Sau mỗi lần đoán bạn được biết:</p>
-          <ul><li><b>Đúng chỗ</b> (chấm xanh): số chữ số đúng cả vị trí.</li>
-          <li><b>Sai chỗ</b> (chấm vàng): số chữ số có trong mật mã nhưng nằm ở vị trí khác.</li></ul>
-          <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai ra đủ 4 số trước thì thắng.</p>` },
+      { id: 'mastermind', title: 'Đoán mật mã', kind: 'Cùng giải một mật mã, ai phá trước?', minP: 2, maxP: 2,
+        rules: `<p>Thay phiên đoán, mỗi lượt 30 giây. <b>Cả hai cùng thấy</b> gợi ý của nhau:</p>
+          <ul><li><b>Đúng chỗ</b> (chấm xanh): số đúng cả vị trí.</li>
+          <li><b>Sai chỗ</b> (chấm vàng): có trong mật mã nhưng ở vị trí khác.</li></ul>
+          <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai phá được <b>2 mật mã</b> trước thì thắng.</p>
+          <p><b>Dễ:</b> 4 số khác nhau. <b>Vừa:</b> 5 số khác nhau. <b>Khó:</b> 5 số, có thể trùng.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Hai người thay nhau mở ô, lấy điểm và né mìn.', minP: 2, maxP: 2,
         rules: `<p>Thay nhau mở từng ô trên bản đồ 9×9 có 15 quả mìn. Con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh.</p>
           <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
@@ -734,7 +737,7 @@
           return `<p>Ba thẻ thành bộ khi ở từng đặc điểm (hình, màu, số lượng), cả ba <b>giống hết</b> hoặc <b>khác hết</b>.</p>
           <div>${T.defs()}<p class="ex ok">Đúng: hình, màu, số lượng đều khác hết</p>${row([0, 13, 26])}</div>
           <div><p class="ex no">Sai: màu có 2 xanh, 1 hồng</p>${row([0, 9, 21])}</div>
-          <p>${online ? 'Thấy trước thì chạm 3 thẻ để ăn. Chọn sai bị trừ 1 điểm và chờ 3 giây.' : 'Ai thấy trước thì bấm tên mình rồi chỉ ra 3 thẻ trong 10 giây. Sai bị trừ 1 điểm.'} Từ mức Khó có thêm <b>kiểu tô</b>.</p>`;
+          <p>${online ? 'Thấy trước thì chạm 3 thẻ để ăn. Chọn sai bị trừ 1 điểm và chờ 3 giây.' : 'Ai thấy trước thì bấm tên mình rồi chỉ ra 3 thẻ trong 10 giây. Sai bị trừ 1 điểm.'} Từ mức Vừa có thêm <b>kiểu tô</b>.</p>`;
         } },
       { id: 'ganh', title: 'Cờ gánh', kind: 'Đổi quân đối thủ thành màu của mình.', minP: 2, maxP: 2,
         rules: () => `<p>Mỗi lượt đi một quân tới điểm trống kề bên, theo đường kẻ. Không mất quân, chỉ đổi màu.</p>
@@ -757,9 +760,10 @@
     // Lựa chọn trước ván (hiện dưới phần luật). Mặc định là def, không có thì lấy giá trị đầu tiên
     const GAME_OPTIONS = {
       find100: { key: 'maxNum', label: 'Số lượng', choices: [[50, '50 số'], [100, '100 số']] },
-      memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Vừa'], [2, 'Khó'], [3, 'Rất khó']] },
-      sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Vừa'], [24, 'Khó'], [22, 'Rất khó']] },
-      trio: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Vừa'], [2, 'Khó'], [3, 'Rất khó']] }
+      memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
+      mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
+      sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Dễ'], [24, 'Vừa'], [22, 'Khó']] },
+      trio: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] }
     };
 
     const PEER_PREFIX = 'tutaphub-vn-';
@@ -1545,7 +1549,7 @@
         it.changedBy = null;
         if (!p || p.id === this.myId || this.mode !== 'online') return;
         const opt = GAME_OPTIONS[it.gameId], c = opt.choices.find(x => x[0] === it.options[opt.key]);
-        showToast(`${p.name} vừa chọn: ${['sudoku', 'trio', 'memory'].includes(it.gameId) ? 'mức ' + c[1].toLowerCase() : c[1]}`);
+        showToast(`${p.name} vừa chọn: ${['sudoku', 'trio', 'memory', 'mastermind'].includes(it.gameId) ? 'mức ' + c[1].toLowerCase() : c[1]}`);
       },
 
       syncIntro() {
@@ -2499,152 +2503,6 @@
     };
 
     /* ============================================================================
-     * GAME 6: ĐOÁN MẬT MÃ - BULLS & COWS (2 NGƯỜI | SUY LUẬN LOGIC)
-     * ============================================================================ */
-    GameEngine.modules.mastermind = {
-      state: null,
-      currentInput: [],
-      myHistory: [],        // [{ code: '1234', a: 1, b: 2 }]
-      localHistories: {},   // Cho chế độ 1 máy: lưu riêng lịch sử từng người
-      localTurnIdx: 0,
-
-      init(stage, seed) {
-        const rng = mulberry32(seed);
-        const digits = seededShuffle(['0','1','2','3','4','5','6','7','8','9'], rng);
-        const secret = digits.slice(0, 4).join('');
-
-        const progress = {};
-        this.localHistories = {};
-        App.players.forEach(p => {
-          progress[p.id] = { attempts: 0, lastResult: 'Chưa đoán' };
-          this.localHistories[p.id] = [];
-        });
-
-        this.state = {
-          secret,
-          progress,
-          winnerId: null
-        };
-        this.currentInput = [];
-        this.myHistory = [];
-        this.localTurnIdx = 0;
-        this.waiting = false;
-        this.render();
-      },
-
-      getActiveLocalPlayer() {
-        return App.players[this.localTurnIdx % App.players.length];
-      },
-
-      render() {
-        const st = this.state;
-        const M = 'GameEngine.modules.mastermind';
-        const local = App.mode === 'local';
-        const me = local ? this.getActiveLocalPlayer() : App.players.find(p => p.id === App.myId);
-        const hist = local ? this.localHistories[me.id] : this.myHistory;
-        const wait = local && this.waiting && !st.winnerId;
-        const pegs = g => `<span class="pegs">${Array.from({ length: 4 }, (_, i) => `<i class="${i < g.a ? 'a' : i < g.a + g.b ? 'b' : ''}"></i>`).join('')}</span>`;
-        const seats = UI.seats(App.players.map(p => {
-          const pr = st.progress[p.id];
-          return { p, on: local && !st.winnerId && p.id === me.id, sub: pr.attempts ? `Đoán ${pr.attempts} lần` : 'Chưa đoán' };
-        }));
-        const last = hist[hist.length - 1];
-        const status = st.winnerId ? `Mật mã là <b>${st.secret}</b>`
-          : wait ? (last.a + last.b ? `Có <b>${last.a} đúng chỗ</b>, <b>${last.b} sai chỗ</b>` : 'Không có số nào trong mật mã')
-          : local ? UI.turnText(me, ' đoán') : 'Đoán 4 chữ số khác nhau';
-        const slots = Array.from({ length: 4 }, (_, i) => `<b class="${!st.winnerId && i === this.currentInput.length ? 'cur' : ''}">${this.currentInput[i] || ''}</b>`).join('');
-        const pad = st.winnerId ? '' : wait
-          ? `<button class="btn main" onclick="${M}.nextLocal()">Ghi nhớ xong, chuyền máy</button>`
-          : `<div class="slots">${slots}</div>
-            <div class="keys">${'1234567890'.split('').map(d => `<button class="btn" ${this.currentInput.includes(d) ? 'disabled' : ''} onclick="${M}.pressDigit('${d}')">${d}</button>`).join('')}</div>
-            <div class="row"><button class="btn grow" ${this.currentInput.length ? '' : 'disabled'} onclick="${M}.backspace()">Xóa</button><button class="btn main grow" ${this.currentInput.length === 4 ? '' : 'disabled'} onclick="${M}.submitGuess()">Đoán</button></div>`;
-        const list = hist.length ? `<ul class="guesses">${hist.slice().reverse().map(g => `<li><b>${g.code}</b><span class="ab">${g.a + g.b ? `${g.a} đúng chỗ, ${g.b} sai chỗ` : 'Không có số nào'}</span>${pegs(g)}</li>`).join('')}</ul>`
-          : '<p class="hintline">Các lần đoán của bạn sẽ hiện ở đây</p>';
-        UI.stage(`${seats}<p class="status">${status}</p>${pad}${list}`);
-      },
-
-      nextLocal() {
-        this.waiting = false;
-        this.localTurnIdx = (this.localTurnIdx + 1) % App.players.length;
-        this.render();
-        App.showPassShield(this.getActiveLocalPlayer().name, 'Mỗi người có danh sách đoán riêng, đừng để lộ nhé.');
-      },
-
-      pressDigit(d) {
-        if (this.state.winnerId || this.waiting || this.currentInput.length >= 4 || this.currentInput.includes(d)) return;
-        SoundFX.play('tap');
-        this.currentInput.push(d);
-        this.render();
-      },
-
-      backspace() {
-        if (this.currentInput.length === 0) return;
-        SoundFX.play('tap');
-        this.currentInput.pop();
-        this.render();
-      },
-
-      evaluateGuess(secret, guess) {
-        let a = 0, b = 0;
-        for (let i = 0; i < 4; i++) {
-          if (guess[i] === secret[i]) a++;
-          else if (secret.includes(guess[i])) b++;
-        }
-        return { a, b };
-      },
-
-      submitGuess() {
-        if (this.state.winnerId || this.waiting || this.currentInput.length !== 4) return;
-        if (App.reconnecting) return showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
-        const code = this.currentInput.join('');
-        const { a, b } = this.evaluateGuess(this.state.secret, code);
-        this.currentInput = [];
-        if (App.mode === 'local') {
-          const p = this.getActiveLocalPlayer();
-          this.localHistories[p.id].push({ code, a, b });
-          this.waiting = a < 4;
-          App.sendGameAction({ type: 'GUESS_RESULT', a, b }, p.id);
-        } else {
-          this.myHistory.push({ code, a, b });
-          App.sendGameAction({ type: 'GUESS_RESULT', a, b });
-          this.render();
-        }
-      },
-
-      onHostAction(actorId, payload) {
-        const st = this.state;
-        if (st.winnerId || payload.type !== 'GUESS_RESULT') return;
-        const pr = st.progress[actorId] || { attempts: 0, lastResult: '' };
-        pr.attempts += 1;
-        pr.lastResult = `${payload.a}A ${payload.b}B`;
-        st.progress[actorId] = pr;
-
-        if (payload.a === 4) {
-          st.winnerId = actorId;
-        }
-
-        if (App.mode === 'online') {
-          App.broadcast({ type: 'GAME_SYNC', payload: st });
-        }
-        this.applySync(st);
-      },
-
-      onClientSync(payload) {
-        this.applySync(payload);
-      },
-
-      applySync(newState) {
-        this.state.progress = newState.progress;
-        this.state.winnerId = newState.winnerId;
-        SoundFX.play('score');
-        this.render();
-        if (!newState.winnerId) return;
-        const w = App.players.find(p => p.id === newState.winnerId);
-        GameEngine.announceWinner(`${w.name} thắng!`, `<p>Tìm ra mật mã <b>${this.state.secret}</b> sau ${newState.progress[w.id].attempts} lần đoán.</p>`, [w.id]);
-      }
-    };
-
-    /* ============================================================================
      * GAME 7: DÒ MÌN ĐỐI KHÁNG 9x9 - 15 MÌN (2 NGƯỜI | TÍNH ĐIỂM AN TOÀN)
      * ============================================================================ */
     GameEngine.modules.mines = {
@@ -3105,6 +2963,177 @@
         };
         slide(A, dx, dy, 1);
         slide(B, -dx, -dy, -1);
+      }
+    };
+
+    /* ============================================================================
+     * ĐOÁN MẬT MÃ: hai người cùng giải một mật mã, thay phiên đoán và thấy hết gợi ý của nhau
+     * ============================================================================ */
+    GameEngine.modules.mastermind = {
+      LEVELS: { 1: { len: 4, dup: false }, 2: { len: 5, dup: false }, 3: { len: 5, dup: true } },
+      GOAL: 2,          // phá được chừng này mật mã thì thắng ván
+      TURN_MS: 30000,
+      REST_MS: 4500,    // nghỉ giữa hai mật mã để cả hai xem đáp án
+      timer: null,
+
+      prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
+
+      init(stage, seed, initData) {
+        const level = this.LEVELS[initData.level] ? initData.level : 1;
+        this.cleanup();
+        this.options = { level };
+        this.input = [];
+        this.marks = {};      // nháp riêng: 'no' = không có, 'yes' = có
+        this.marking = false;
+        this.round = 1;
+        this.endAt = 0;
+        this.secret = null;   // chỉ có ở máy chủ phòng
+        const first = mulberry32(seed)() < 0.5 ? 0 : 1;
+        this.state = { ...this.LEVELS[level], hist: [], turnIdx: first, starter: first, wins: [0, 0], round: 1, phase: 'wait', answer: null, msg: '' };
+        this.render();
+        if (App.isHost) this.timer = setTimeout(() => this.newCode(), 60);
+      },
+
+      cleanup() { clearTimeout(this.timer); clearInterval(this.clock); },
+
+      newCode() {
+        const { len, dup } = this.state, ds = [...'0123456789'];
+        this.secret = dup ? Array.from({ length: len }, () => ds[Math.floor(Math.random() * 10)]).join('') : seededShuffle(ds, Math.random).slice(0, len).join('');
+        this.state.phase = 'play';
+        this.startTurn('turn');
+      },
+
+      startTurn(sound) {
+        this.arm(this.TURN_MS + 500);
+        this.sync(sound, this.TURN_MS);
+      },
+      arm(ms) {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => {
+          if (App.members.some(m => m.away)) return this.arm(3000); // chờ người đang nối lại
+          const st = this.state;
+          st.msg = `${App.players[st.turnIdx].name} hết giờ.`;
+          st.turnIdx = 1 - st.turnIdx;
+          this.startTurn('error');
+        }, ms);
+      },
+
+      // a: đúng chỗ, b: có nhưng sai chỗ (tính đúng cả khi số bị trùng)
+      check(secret, guess) {
+        let a = 0, both = 0;
+        for (let i = 0; i < secret.length; i++) if (secret[i] === guess[i]) a++;
+        for (const d of '0123456789') both += Math.min(secret.split(d).length, guess.split(d).length) - 1;
+        return { a, b: both - a };
+      },
+      valid(code) {
+        const { len, dup } = this.state;
+        return typeof code === 'string' && code.length === len && /^\d+$/.test(code) && (dup || new Set(code).size === len);
+      },
+
+      onHostAction(actorId, msg) {
+        const st = this.state, who = st.turnIdx, me = App.players[who];
+        if (st.phase !== 'play' || msg.type !== 'GUESS' || me.id !== actorId || !this.valid(msg.code)) return;
+        const r = this.check(this.secret, msg.code);
+        st.hist.push({ who, code: msg.code, ...r });
+        st.msg = '';
+        if (r.a < st.len) {
+          st.turnIdx = 1 - who;
+          return this.startTurn(r.a + r.b ? 'score' : 'tap');
+        }
+        clearTimeout(this.timer);
+        st.wins[who]++;
+        st.answer = this.secret;
+        st.phase = st.wins[who] >= this.GOAL ? 'end' : 'won';
+        this.sync('win');
+        if (st.phase === 'end') return;
+        this.timer = setTimeout(() => {
+          st.starter = 1 - st.starter; // mật mã sau đổi người đi trước
+          st.turnIdx = st.starter;
+          st.hist = [];
+          st.answer = null;
+          st.round++;
+          this.newCode();
+        }, this.REST_MS);
+      },
+
+      sync(sound, left = 0) {
+        const payload = { state: this.state, sound, left };
+        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload });
+        this.applySync(payload);
+      },
+      onClientSync(payload) { this.applySync(payload); },
+
+      applySync({ state, sound, left }) {
+        const st = this.state = state;
+        if (st.round !== this.round) { // sang mật mã mới: xóa nháp cũ
+          this.round = st.round;
+          this.marks = {};
+          this.input = [];
+        }
+        if (App.mode === 'local' || st.phase !== 'play') this.input = [];
+        this.endAt = left ? Date.now() + left : 0;
+        GameEngine.modules.memory.runClock.call(this);
+        SoundFX.play(sound || 'tap');
+        this.render();
+        if (st.phase !== 'end') return;
+        const k = st.wins[0] >= this.GOAL ? 0 : 1, w = App.players[k];
+        GameEngine.announceWinner(`${w.name} thắng!`, `<p>Mật mã cuối là <b>${st.answer}</b>.</p>` + UI.rank([k, 1 - k].map(i => [App.players[i], `Phá ${st.wins[i]} mật mã`])), [w.id]);
+      },
+      paintClock(el) { GameEngine.modules.memory.paintClock.call(this, el); },
+
+      press(d) {
+        const st = this.state;
+        if (st.phase !== 'play') return;
+        if (this.marking) {
+          SoundFX.play('tap');
+          this.marks[d] = { undefined: 'no', no: 'yes' }[this.marks[d]];
+          return this.render();
+        }
+        if (this.input.length >= st.len || (!st.dup && this.input.includes(d))) return;
+        SoundFX.play('tap');
+        this.input.push(d);
+        this.render();
+      },
+      back() { SoundFX.play('tap'); this.input.pop(); this.render(); },
+      toggleMark() { SoundFX.play('tap'); this.marking = !this.marking; this.render(); },
+
+      guess() {
+        const st = this.state, p = App.players[st.turnIdx], code = this.input.join('');
+        if (App.mode === 'online' && p.id !== App.myId) return showToast(`Đang đến lượt ${p.name}.`);
+        if (st.hist.some(g => g.code === code)) return showToast('Mã này đoán rồi, thử mã khác nhé.', 'warn');
+        if (App.reconnecting) return showToast('Đang nối lại, đợi một chút rồi thử lại.', 'warn');
+        this.input = [];
+        App.sendGameAction({ type: 'GUESS', code }, p.id);
+        this.render();
+      },
+
+      render() {
+        const st = this.state, M = 'GameEngine.modules.mastermind', local = App.mode === 'local';
+        const p = App.players[st.turnIdx], play = st.phase === 'play';
+        const mine = play && (local || p.id === App.myId);
+        const status = st.phase === 'wait' ? 'Đang đặt mật mã...'
+          : st.answer ? `<b>${escapeHtml(App.players[st.hist[st.hist.length - 1].who].name)}</b> phá được mã <b>${st.answer}</b>!${st.phase === 'won' ? ' Mã tiếp theo sắp bắt đầu.' : ''}`
+          : `${escapeHtml(st.msg)} ${UI.turnText(p, ' đoán')}`;
+        const slots = Array.from({ length: st.len }, (_, i) => `<b class="${play && i === this.input.length ? 'cur' : ''}">${this.input[i] || ''}</b>`).join('');
+        const keys = [...'1234567890'].map(d => {
+          const m = this.marks[d], used = !this.marking && !st.dup && this.input.includes(d);
+          return `<button class="btn ${m ? 'mk-' + m : ''} ${this.marking ? 'pencil' : ''}" ${used || !play ? 'disabled' : ''} aria-label="${d}${m ? (m === 'no' ? ', nháp: không có' : ', nháp: có') : ''}" onclick="${M}.press('${d}')">${d}</button>`;
+        }).join('');
+        const pegs = g => `<span class="pegs" style="grid-template-columns:repeat(${st.len > 4 ? 3 : 2},1fr)">${Array.from({ length: st.len }, (_, i) => `<i class="${i < g.a ? 'a' : i < g.a + g.b ? 'b' : ''}"></i>`).join('')}</span>`;
+        const list = st.hist.length ? `<ul class="guesses">${st.hist.slice().reverse().map(g => `<li style="--c:${colorOf(App.players[g.who])}"><span class="dot" title="${escapeHtml(App.players[g.who].name)}"></span><b>${g.code}</b><span class="ab">${g.a + g.b ? `${g.a} đúng chỗ, ${g.b} sai chỗ` : 'Không có số nào'}</span>${pegs(g)}</li>`).join('')}</ul>`
+          : `<p class="hintline">${st.dup ? 'Mật mã 5 số, có thể có số trùng nhau' : `Mật mã ${st.len} số khác nhau`}. Gợi ý hiện ở đây cho cả hai cùng thấy.</p>`;
+        UI.stage(`
+          ${UI.seats(App.players.map((q, i) => ({ p: q, on: play && st.turnIdx === i, val: `${st.wins[i]}/${this.GOAL}` })))}
+          <div class="mem-head"><p class="status two">${status}</p><b id="mem-clock" aria-hidden="true"></b></div>
+          ${st.phase === 'end' ? '' : `<div class="slots">${slots}</div>
+          <div class="keys">${keys}</div>
+          <div class="row">${local ? '' : `<button class="btn ${this.marking ? 'on' : ''}" aria-pressed="${this.marking}" ${play ? '' : 'disabled'} onclick="${M}.toggleMark()">${this.marking ? 'Đang nháp' : 'Nháp'}</button>`}
+            <button class="btn grow" ${this.input.length ? '' : 'disabled'} onclick="${M}.back()">Xóa</button>
+            <button class="btn main grow" ${mine && this.input.length === st.len ? '' : 'disabled'} onclick="${M}.guess()">Đoán</button></div>
+          ${this.marking ? '<p class="hintline">Chạm số để đánh dấu: một lần là không có, hai lần là có</p>' : ''}`}
+          ${list}`);
+        this.paintClock($('mem-clock'));
+        UI.noteTurn(mine);
       }
     };
 

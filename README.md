@@ -15,7 +15,7 @@
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. |
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. |
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
-| **Đoán mật mã** | Suy luận ra 4 chữ số từ các lần đoán. |
+| **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; ba mức khó. |
 | **Dò mìn** | Hai người thay nhau mở ô, lấy điểm và né mìn. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
@@ -39,6 +39,7 @@ Tạo phòng, chọn trò, đọc luật rồi cả hai cùng bấm **Sẵn sàn
 | Khóa màn hình hoặc chuyển sang Zalo là rớt mạng | Tự phát hiện mất kết nối, giữ chỗ 90 giây và nối lại đúng ván đang chơi |
 | Một người tự ý đổi trò khi ván đang hay | Đổi trò hoặc chơi lại giữa ván phải được người kia đồng ý |
 | Chủ phòng thoát là mất phòng | Người còn lại tự thành chủ phòng, mã và link mời giữ nguyên |
+| Đoán mật mã mà ai nấy tự giải thì như chơi một mình | Cùng một đề, thay phiên đoán và thấy gợi ý của nhau, nên mỗi lần đoán vừa giúp mình vừa giúp đối thủ |
 | Lật hình kiểu cũ nhờ may và phải ngồi chờ | Lật trượt được đẩy cả hàng hoặc cột đi một ô, nên cả hai phải liên tục tính lại những gì đang nhớ |
 | Bấm nhầm trên bàn cờ caro nhỏ | Chạm một lần để ngắm, chạm lần nữa mới đặt quân |
 | Ô ăn quan rải quá nhanh, không hiểu vì sao được điểm | Diễn lại từng viên sỏi trên cả hai máy |
@@ -57,7 +58,7 @@ flowchart LR
 
 - **Không cần máy chủ riêng.** Toàn bộ app là một file `index.html` trên GitHub Pages. Hai máy kết nối bằng WebRTC qua [PeerJS](https://peerjs.com/).
 - **Chủ phòng là trọng tài.** Máy khách chỉ gửi hành động. Máy chủ phòng kiểm tra luật rồi gửi lại trạng thái mới, nên hai bên luôn khớp nhau.
-- **Che thông tin mật.** Trong Lật hình, máy khách chỉ nhận hình của những thẻ đang ngửa. Lời giải Sudoku cũng chỉ nằm trên máy chủ phòng.
+- **Che thông tin mật.** Trong Lật hình, máy khách chỉ nhận hình của những thẻ đang ngửa. Lời giải Sudoku và mật mã cũng chỉ nằm trên máy chủ phòng.
 - **Cùng một hạt giống ngẫu nhiên.** Bàn chơi được sinh từ một con số chung, nên hai máy tự vẽ ra cùng một bàn mà không phải gửi cả bàn qua mạng.
 - **Nối lại không mất ván.** Kiểm tra kết nối định kỳ, mỗi người có mã nhận diện riêng cho phòng, vào lại là nhận trạng thái mới nhất.
 - **Đề bài tự sinh ngay trên máy.** Bộ ba kiểm soát số bộ có sẵn trên bàn theo từng mức khó. Với Sudoku, mỗi ván app tự sinh một bảng ngẫu nhiên chỉ có 22 số cho sẵn, kiểm tra chỉ có một lời giải và không cần đoán. Độ khó dựa trên kiểu suy luận phải dùng, không chỉ dựa vào số ô cho sẵn.

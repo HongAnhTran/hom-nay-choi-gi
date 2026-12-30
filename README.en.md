@@ -15,7 +15,7 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | **Caro XO** | Caro XO | Gomoku: five in a row wins. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. |
 | **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
-| **Đoán mật mã** | Crack the code | Bulls and cows: deduce a secret four-digit code. |
+| **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper: open safe cells for points and avoid the mines. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells and bonus points. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
@@ -39,6 +39,7 @@ Create a room, pick a game, read the rules, and both players tap **Sẵn sàng**
 | Locking the screen or switching apps drops the connection | Detects the loss, holds the seat for 90 seconds, and resumes the same match |
 | One player switches games mid-match | Switching or restarting needs the other player's consent |
 | The room dies when the host leaves | The remaining player becomes host, with the same code and link |
+| Code-breaking in parallel feels like playing alone | One shared code, alternating guesses and visible clues, so every guess helps both players |
 | Classic memory pairs rely on luck and waiting | A miss lets you shift a whole row or column by one, so both players must keep updating what they remember |
 | Mis-taps on a small board | Gomoku uses one tap to aim and a second to place |
 | Ô ăn quan moves are hard to follow | Replays the sowing stone by stone on both devices |
@@ -57,7 +58,7 @@ flowchart LR
 
 - **No server of its own.** The whole app is one `index.html` on GitHub Pages. Devices connect over WebRTC through [PeerJS](https://peerjs.com/).
 - **Host-authoritative.** The guest sends actions only. The host validates them against the rules and returns the new state, which keeps both sides consistent.
-- **Hidden information stays hidden.** In lật hình, the guest receives only the pictures currently face up.
+- **Hidden information stays hidden.** In lật hình, the guest receives only the pictures currently face up. Secret codes stay on the host device.
 - **Seeded randomness.** Boards are generated from one shared number, so both devices draw the same board without sending it.
 - **Reconnection without losing the match.** A heartbeat spots dead connections, and a per-room identity token restores the player's seat and the latest state.
 - **Puzzles generated on the device.** Bộ ba controls how many valid trios are on the table at each level. In Sudoku, every match gets a new random grid with as few as 22 givens, checked to have one solution that needs no guessing. Difficulty is graded by the reasoning required, not only by the number of givens.
