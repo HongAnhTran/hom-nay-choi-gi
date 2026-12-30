@@ -710,10 +710,10 @@
         rules: `<p>Hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>
           <p>Trên điện thoại: chạm một ô để ngắm, chạm lần nữa để đặt quân.</p>` },
       { id: 'find100', title: 'Săn số', kind: 'Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng.', minP: 2, maxP: 2,
-        rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến hết.</p><p>${online
+        rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến <b>100</b>.</p><p>${online
           ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
           : 'Mỗi người lần lượt tìm một số. Đồng hồ chỉ chạy khi đến lượt bạn, ai tìm nhanh hơn thì thắng.'}</p>
-          <p><b>Dễ:</b> 50 số.<br><b>Vừa:</b> 100 số.<br><b>Khó:</b> 50 số, cứ tìm được một số là các số còn lại đổi chỗ cho nhau.</p>` },
+          <p><b>Dễ:</b> các số đứng yên.<br><b>Khó:</b> cứ tìm được một số là các số còn lại đổi chỗ cho nhau.</p>` },
       { id: 'memory', title: 'Lật hình', kind: 'Nhớ vị trí, tìm cặp hình giống nhau.', minP: 2, maxP: 2,
         rules: `<p>Mỗi lượt lật 2 thẻ trong 15 giây.</p>
           <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
@@ -765,7 +765,7 @@
 
     // Lựa chọn trước ván (hiện dưới phần luật). Mặc định là def, không có thì lấy giá trị đầu tiên
     const GAME_OPTIONS = {
-      find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
+      find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Dễ'], [24, 'Vừa'], [22, 'Khó']] },
@@ -1838,8 +1838,8 @@
       options: { maxNum: 50 },
       state: null,
 
-      // 1 Dễ, 2 Vừa: số đứng yên. 3 Khó: tìm xong mỗi số thì các số còn lại đổi chỗ cho nhau
-      LEVELS: { 1: { maxNum: 50, swap: false }, 2: { maxNum: 100, swap: false }, 3: { maxNum: 50, swap: true } },
+      // 1 Dễ: số đứng yên. 2 Khó: tìm xong mỗi số thì các số còn lại đổi chỗ cho nhau
+      LEVELS: { 1: { maxNum: 100, swap: false }, 2: { maxNum: 100, swap: true } },
       prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
 
       turn: 0,
@@ -1872,7 +1872,7 @@
         for (let shrink = 1; ; shrink *= 0.94) {
           const items = seededShuffle(Array.from({ length: maxNum }, (_, i) => i + 1), rng).map(n => {
             const f = (small + (big - small) * Math.pow(rng(), 1.6)) * shrink;
-            const w = Math.max(24, f * 0.66 * (swap ? 2 : String(n).length) + 5), h = Math.max(24, f + 5);
+            const w = Math.max(24, f * 0.66 * (swap ? Math.max(2, String(n).length) : String(n).length) + 5), h = Math.max(24, f + 5);
             return { n, f, w, h, r: rng() * 70 - 35, ink: inks[Math.floor(rng() * inks.length)], wt: rng() < 0.4 ? 500 : 700 };
           }).sort((a, b) => b.w - a.w);
           const done = [];
@@ -1963,10 +1963,10 @@
         this.applySync(data);
       },
 
-      // Số ở từng chỗ sau khi đổi: số đã tìm đứng yên, mọi số còn lại đều sang chỗ khác
+      // Số ở từng chỗ sau khi đổi. Số đã tìm đứng yên, số 100 cũng vậy vì dài hơn nên không vừa chỗ của số khác
       reorder() {
         const st = this.state, order = st.board.map(b => b.n);
-        const left = seededShuffle(order.map((n, i) => i).filter(i => !st.owners[order[i]]), Math.random);
+        const left = seededShuffle(order.map((n, i) => i).filter(i => !st.owners[order[i]] && order[i] < 100), Math.random);
         const nums = left.map(i => order[i]);
         left.forEach((i, k) => { order[i] = nums[(k + 1) % nums.length]; });
         return order;
