@@ -2847,7 +2847,7 @@
         if (key && key === this.noteKey) return;
         this.noteKey = key;
         let saved = null;
-        try { saved = JSON.parse(App.store('tutaphub_code_notes')); } catch (e) { /* bản lưu hỏng thì bỏ qua */ }
+        try { saved = JSON.parse(sessionStorage.getItem('tutaphub_code_notes')); } catch (e) { /* bản lưu hỏng thì bỏ qua */ }
         this.notes = key && saved && saved.key === key ? saved.notes : {};
       },
       // Người chơi tự tô, app không suy luận giúp. "Không có" áp cho cả con số, vàng và xanh áp cho đúng vị trí đó
@@ -2860,7 +2860,7 @@
         else if (n[key] === 'ok') delete n[key];
         else n[d] = 'no';
         App.store('tutaphub_note', '2');
-        App.store('tutaphub_code_notes', JSON.stringify({ key: this.noteKey, notes: n }));
+        try { sessionStorage.setItem('tutaphub_code_notes', JSON.stringify({ key: this.noteKey, notes: n })); } catch (e) { /* không lưu được thì vẫn chơi bình thường */ }
         this.render();
       },
 
