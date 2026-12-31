@@ -16,7 +16,7 @@
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. Mức khó: số đổi chỗ sau mỗi lần tìm. |
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
 | **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; ba mức khó. |
-| **Dò mìn** | Đọc các con số để đoán chỗ có mìn. Mức dễ thì né mìn lấy điểm, mức khó thì thi nhau săn mìn. |
+| **Dò mìn** | Đọc các con số để suy ra chỗ có mìn. Mức Dễ thì né mìn, từ mức Vừa thì thi nhau săn mìn trên bàn luôn giải được bằng suy luận, không cần đoán. |
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; ô càng khó suy ra càng nhiều điểm. Mức Vừa và Khó có ô bí mật, người kia điền thì mình không thấy số. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
 | **Cờ gánh** | Trò dân gian xứ Quảng: đi vào giữa hai quân đối thủ là cả hai đổi thành màu của mình. |
