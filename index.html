@@ -744,6 +744,10 @@
     const mineClue = () => `<div class="mines mini" style="--n:3" aria-hidden="true">${['M', 'M', '1', '2', '2', '1', '', '', ''].map((v, i) =>
       v === 'M' ? `<span class="shut"><svg viewBox="0 0 24 24" fill="none">${MINE}</svg></span>` : `<span class="${i === 4 ? 'last' : ''}" style="color:${v === '1' ? '#3a66b5' : '#1d7d54'}">${v}</span>`).join('')}</div>`;
 
+    // Hình ví dụ so hai số cạnh nhau để suy ra ô C
+    const pairClue = () => `<div class="mines mini" style="--n:3" aria-hidden="true">${['A', 'B', 'C', '1', '2', '1'].map((v, i) =>
+      `<span class="${i < 3 ? 'shut' : ''} ${i === 2 ? 'last' : ''}" style="color:${i < 3 ? 'var(--ink-2)' : v === '1' ? '#3a66b5' : '#1d7d54'}">${v}</span>`).join('')}</div>`;
+
     const GAMES_CATALOG = [
       { id: 'caro', title: 'Caro XO', kind: 'Nối 5 quân liền nhau trước là thắng.', minP: 2, maxP: 2,
         rules: (online, opts) => (opts && opts.level === 2
@@ -777,8 +781,10 @@
           <div><h3>Tới lượt mình</h3>
           <ul><li><b>Tìm mìn:</b> chạm vào ô chắc có mìn. Đúng thì được 1 điểm và đi tiếp, tìm được bao nhiêu cũng được.</li>
           <li><b>Mở an toàn:</b> khi bí, mở ô chắc không có mìn để lấy thêm số. Không có điểm nhưng vẫn đi tiếp. Mỗi lượt tối đa 2 lần, không bắt buộc.</li>
-          <li><b>Xong lượt:</b> khi không còn gì chắc chắn.</li></ul></div>
-          <div class="warn"><h3>Làm sai thì trừ 1 điểm và hết lượt</h3><p>Không cần đoán mò: lúc nào trên bàn cũng có ít nhất một ô suy ra được.${opts.level === 3 ? ' <b>Mức Khó không có cờ</b>, phải tự nhớ ô nào có mìn.' : ' Bấm <b>Cờ</b> để đánh dấu ô nghi có mìn, chỉ mình bạn thấy.'}</p></div>`
+          <li><b>Xong lượt:</b> khi không còn gì chắc chắn. Cả hai liền nhau cùng bỏ lượt thì app mở giúp một ô, không ai được điểm.</li></ul></div>
+          <div class="warn"><h3>Làm sai thì trừ 1 điểm và hết lượt</h3><p>Không cần đoán mò: lúc nào trên bàn cũng có ít nhất một ô suy ra được.${opts.level === 3 ? ' <b>Mức Khó không có cờ</b>, phải tự nhớ ô nào có mìn.' : ' Bấm <b>Cờ</b> để đánh dấu ô nghi có mìn, chỉ mình bạn thấy.'}</p></div>
+          <div><h3>Bí thì so hai số cạnh nhau</h3>
+          <div class="clue">${pairClue()}<p>Số <b>1</b>: A và B có đúng 1 quả. Số <b>2</b>: A, B, C có 2 quả. Vậy quả còn lại chắc chắn ở <b>C</b>.</p></div></div>`
           : `<p><b>Né mìn.</b> Thay nhau mở từng ô, con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh. Bàn có 15 quả.</p>
           <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
           <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
@@ -2997,6 +3003,8 @@
           explodedBy: {},                 // { ô có mìn đã mở: thứ tự người mở }
           scores: [0, 0],
           turnIdx: Math.max(0, App.players.findIndex(p => p.colorIdx === initData.first)),
+          acted: false,                   // người đang đi đã làm được gì trong lượt này chưa
+          idle: 0,                        // số lượt liền nhau bị bỏ trống
           probes: this.PROBES,            // số lần mở ô an toàn còn lại trong lượt
           safeRemaining: total - mines,
           last: null,                     // { i, who, kind, n }
@@ -3027,12 +3035,12 @@
         const st = this.state, zeros = st.counts.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
         if (!zeros.length) return false;
         const first = this.flood(zeros[Math.floor(rng() * zeros.length)]);
-        if (first < 6 || first > 25 || this.deduce().mines.size) return false;
+        if (first < 6 || first > 25 || this.deduce(false).mines.size) return false;
         const start = st.revealed.slice();
         for (let extra = 0; extra <= 12; extra++) {
           st.revealed = start.slice();
           for (;;) {
-            const { mines, safe } = this.deduce();
+            const { mines, safe } = this.deduce(false);
             if (!mines.size && !safe.size) break;
             mines.forEach(i => { st.revealed[i] = true; });
             safe.forEach(i => this.flood(i));
@@ -3041,7 +3049,7 @@
           st.revealed = start.slice();
           if (solved) {
             st.safeRemaining = st.counts.filter((v, i) => v >= 0 && !start[i]).length;
-            return this.deduce().mines.size <= 2;
+            return this.deduce(false).mines.size <= 2;
           }
           let at = -1, best = -1;
           st.counts.forEach((v, i) => {
@@ -3056,8 +3064,9 @@
         return false;
       },
 
-      // Những ô suy ra được chắc chắn từ các số đang thấy: xét từng số, so hai số cạnh nhau, và số mìn còn lại
-      deduce() {
+      // Những ô suy ra được chắc chắn từ các số đang thấy: xét từng số, so hai số cạnh nhau, và số mìn còn lại.
+      // nested: tính cả khi các ô của số này nằm gọn trong số kia. Lúc tạo bàn thì bỏ qua kiểu này để bàn vừa sức hơn
+      deduce(nested = true) {
         const st = this.state, mines = new Set(), safe = new Set(), clues = [], shut = [];
         let left = st.mines;
         st.counts.forEach((v, i) => {
@@ -3074,7 +3083,7 @@
           if (a[1] === a[0].length) a[0].forEach(i => mines.add(i));
           clues.forEach(b => {
             const own = a[0].filter(i => !b[2].has(i));
-            if (a === b || !own.length || own.length === a[0].length || a[1] - b[1] !== own.length) return;
+            if (a === b || (!own.length && !nested) || own.length === a[0].length || a[1] - b[1] !== own.length) return;
             own.forEach(i => mines.add(i));
             b[0].forEach(i => { if (!a[2].has(i)) safe.add(i); });
           });
@@ -3105,6 +3114,7 @@
         if (l.kind === 'miss') return `${name} tìm trượt, trừ 1 điểm.`;
         if (l.kind === 'probe') return `${name} mở an toàn ${l.n > 1 ? `được ${l.n} ô` : `ra số ${this.state.counts[l.i]}`}, được đi tiếp.`;
         if (l.kind === 'blown') return `${name} mở trúng mìn, trừ 1 điểm.`;
+        if (l.kind === 'hint') return l.i < 0 ? 'Các ô còn lại đều là mìn.' : 'Cả hai cùng bí, app mở giúp một ô.';
         if (l.kind === 'pass') return `${name} đã xong lượt.`;
         if (l.kind === 'boom') return `${name} trúng mìn, trừ 3 điểm.`;
         return l.n > 1 ? `${name} mở ra ${l.n} ô, cộng 1 điểm.` : `${name} được 1 điểm.`;
@@ -3174,12 +3184,19 @@
         if (st.gameOver || !['OPEN', 'PROBE', 'PASS'].includes(msg.type) || App.players[who].id !== actorId) return;
         if (msg.type !== 'OPEN' && !st.hunt) return;
         if (msg.type === 'PASS') {
+          st.idle = st.acted ? 0 : st.idle + 1;
           this.endTurn();
-          return this.send({ who, kind: 'pass' }, 'tap');
+          if (st.idle < 2) return this.send({ who, kind: 'pass' }, 'tap');
+          st.idle = 0;
+          const at = this.bestHint(), n = at < 0 ? 0 : this.flood(at);
+          st.safeRemaining -= n;
+          return this.send({ i: at, who, n, kind: 'hint' }, 'turn');
         }
         if (!Number.isInteger(i) || i < 0 || i >= st.counts.length || st.revealed[i]) return;
         const probe = msg.type === 'PROBE', isMine = st.counts[i] === -1;
         if (probe && !st.probes) return;
+        st.acted = true;
+        st.idle = 0;
         let n = 0;
         if (isMine) {
           st.revealed[i] = true;
@@ -3202,9 +3219,25 @@
         this.send({ i, who, n, kind: probe ? (right ? 'probe' : 'blown') : right ? 'hit' : 'miss' }, right ? (probe ? 'tap' : 'score') : isMine ? 'boom' : 'error');
       },
 
+      // Ô an toàn giúp suy ra thêm nhiều mìn nhất. Trả về -1 khi các ô còn lại đều là mìn
+      bestHint() {
+        const st = this.state, now = st.revealed;
+        let at = -1, best = -1;
+        now.forEach((on, i) => {
+          if (on || st.counts[i] < 0) return;
+          st.revealed = now.slice();
+          this.flood(i);
+          const gain = this.deduce().mines.size + this.around(i).filter(k => now[k]).length / 10;
+          if (gain > best) { best = gain; at = i; }
+        });
+        st.revealed = now;
+        return at;
+      },
+
       endTurn() {
         this.state.turnIdx = 1 - this.state.turnIdx;
         this.state.probes = this.PROBES;
+        this.state.acted = false;
       },
 
       send(last, sound) {
