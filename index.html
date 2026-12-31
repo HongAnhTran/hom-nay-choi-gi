@@ -778,7 +778,7 @@
         rules: (online, opts) => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9. ${online ? 'Hai người điền cùng lúc, không chờ lượt.' : 'Hai người thay nhau, mỗi lượt điền một ô.'} Điền kín bảng, ai nhiều điểm hơn thì thắng.</p>
           <div class="warn"><h3>Điền sai đủ 3 lần là thua luôn</h3>
           <ul><li>Thua dù đang nhiều điểm hơn.</li><li>Mỗi lần sai bị trừ đúng số điểm của ô đó.</li>
-          <li>${online ? 'Sai lần 1 chờ 5 giây, lần 2 chờ 10 giây mới được điền tiếp.' : 'Sai thì mất lượt.'}</li><li>Ô mình từng điền sai thì điền lại không có điểm.</li></ul></div>
+          <li>${online ? 'Sai lần 1 chờ 5 giây, lần 2 chờ 15 giây mới được điền tiếp.' : 'Sai thì mất lượt.'}</li><li>Ô mình từng điền sai thì điền lại không có điểm.</li></ul></div>
           <div><h3>Điền đúng: ô càng khó càng nhiều điểm</h3>
           <dl class="pts"><dt>+1</dt><dd>Ô trống cuối cùng của hàng, cột hoặc khối</dd><dt>+2</dt><dd>Soi trong khối là ra</dd><dt>+3</dt><dd>Phải soi theo hàng hoặc cột</dd>
           <dt>+4</dt><dd>Gộp hàng, cột, khối để loại trừ 8 số kia</dd><dt>+5</dt><dd>Phải kết hợp nhiều bước</dd></dl></div>
@@ -3436,7 +3436,7 @@
         return level === 1 ? [] : level === 2 ? mid : mid.flatMap(c => [c, c - 10, c + 10]);
       },
       MAX_WRONG: 3,           // điền sai đủ số lần này thì thua luôn
-      LOCK_MS: [5000, 10000], // thời gian chờ sau lần sai thứ 1, thứ 2
+      LOCK_MS: [5000, 15000], // thời gian chờ sau lần sai thứ 1, thứ 2
       timer: null,
       keyFn: null,
 
