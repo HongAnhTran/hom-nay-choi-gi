@@ -782,12 +782,11 @@
           <ul><li><b>Tìm mìn:</b> chạm vào ô chắc có mìn. Đúng thì được 1 điểm và đi tiếp, tìm được bao nhiêu cũng được.</li>
           <li><b>Mở an toàn:</b> khi bí, mở ô chắc không có mìn để lấy thêm số. Không có điểm nhưng vẫn đi tiếp. Mỗi lượt tối đa 2 lần, không bắt buộc.</li>
           <li><b>Xong lượt:</b> khi không còn gì chắc chắn. Cả hai liền nhau cùng bỏ lượt thì app mở giúp một ô, không ai được điểm.</li></ul></div>
-          <div class="warn"><h3>Làm sai thì trừ 1 điểm và hết lượt</h3><p>Không cần đoán mò: lúc nào trên bàn cũng có ít nhất một ô suy ra được.${opts.level === 3 ? ' <b>Mức Khó không có cờ</b>, phải tự nhớ ô nào có mìn.' : ' Bấm <b>Cờ</b> để đánh dấu ô nghi có mìn, chỉ mình bạn thấy.'}</p></div>
+          <div class="warn"><h3>Làm sai thì trừ 1 điểm và hết lượt</h3><p>Không cần đoán mò: lúc nào trên bàn cũng có ít nhất một ô suy ra được.</p></div>
           <div><h3>Bí thì so hai số cạnh nhau</h3>
           <div class="clue">${pairClue()}<p>Số <b>1</b>: A và B có đúng 1 quả. Số <b>2</b>: A, B, C có 2 quả. Vậy quả còn lại chắc chắn ở <b>C</b>.</p></div></div>`
           : `<p><b>Né mìn.</b> Thay nhau mở từng ô, con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh. Bàn có 15 quả.</p>
-          <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
-          <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
+          <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li></ul>
           <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
       { id: 'sudoku', title: 'Sudoku', kind: 'Cùng giải một bảng, giành nhau từng ô.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9. ${online ? 'Hai người điền cùng lúc, không chờ lượt.' : 'Hai người thay nhau, mỗi lượt điền một ô.'} Điền kín bảng, ai nhiều điểm hơn thì thắng.</p>
@@ -831,7 +830,7 @@
     const GAME_OPTIONS = {
       caro: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
-      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
+      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       sudoku: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
@@ -2972,12 +2971,12 @@
     };
 
     /* ==========================================================================
-     * DÒ MÌN: DỄ thì né mìn, VỪA và KHÓ thì săn mìn
+     * DÒ MÌN: DỄ thì né mìn, KHÓ thì săn mìn
      * ========================================================================== */
     GameEngine.modules.mines = {
-      // Dễ: mở ô an toàn lấy điểm. Vừa, Khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
-      // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán. Khó thì không có cờ để đánh dấu
-      LEVELS: { 1: { size: 9, mines: 15 }, 2: { size: 10, mines: 25, hunt: true }, 3: { size: 10, mines: 25, hunt: true, noFlag: true } },
+      // Dễ: mở ô an toàn lấy điểm. Khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
+      // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán.
+      LEVELS: { 1: { size: 9, mines: 15 }, 2: { size: 10, mines: 25, hunt: true } },
       PROBES: 2,       // số lần mở ô an toàn trong mỗi lượt săn mìn
       lastFirst: null, // màu của người đi trước ván gần nhất, để ván sau đổi lại
       options: { level: 1 },
@@ -2989,11 +2988,9 @@
       },
 
       init(stage, seed, initData = {}) {
-        const level = this.LEVELS[initData.level] ? initData.level : 1, { size, mines, hunt, noFlag } = this.LEVELS[level];
+        const level = this.LEVELS[initData.level] ? initData.level : 1, { size, mines, hunt } = this.LEVELS[level];
         this.options = { level };
-        this.flags = new Set();   // cờ đánh dấu, chỉ lưu trên máy này
-        this.mode = hunt ? 'mine' : 'open'; // chạm vào ô thì làm gì: 'open' | 'mine' | 'safe' | 'flag'
-        this.noFlag = !!noFlag;
+        this.mode = hunt ? 'mine' : 'open'; // chạm vào ô thì làm gì: 'open' | 'mine' | 'safe'
         this.lastFirst = initData.first;
         const rng = mulberry32(seed), total = size * size;
         this.state = {
@@ -3125,13 +3122,13 @@
         const COLORS = ['', '#3a66b5', '#1d7d54', '#d02f69', '#6b3f98', '#8a4b00', '#0f6b78', '#46192d', '#46192d'];
         const turnP = App.players[st.turnIdx];
         const mine = !st.gameOver && (App.mode === 'local' || turnP.id === App.myId);
-        const safeMode = mine && this.mode === 'safe', flagMode = this.mode === 'flag';
+        const safeMode = mine && this.mode === 'safe';
         const svg = s => `<svg viewBox="0 0 24 24" fill="none">${s}</svg>`;
         const cells = st.counts.map((v, i) => {
           const last = st.last && st.last.i === i ? 'last' : '';
           if (!st.revealed[i]) {
-            const inner = st.gameOver && v === -1 ? svg(MINE) : this.flags.has(i) ? svg(FLAG) : '';
-            return `<button class="${last}" aria-label="Hàng ${Math.floor(i / st.size) + 1} cột ${i % st.size + 1}${this.flags.has(i) ? ', có cờ' : ''}" onclick="${M}.openCell(${i})" oncontextmenu="event.preventDefault(); ${this.noFlag ? '' : `${M}.toggleFlag(${i})`}">${inner}</button>`;
+            const inner = st.gameOver && v === -1 ? svg(MINE) : '';
+            return `<button class="${last}" aria-label="Hàng ${Math.floor(i / st.size) + 1} cột ${i % st.size + 1}" onclick="${M}.openCell(${i})">${inner}</button>`;
           }
           if (v === -1) return hunt && st.explodedBy[i] !== undefined
             ? `<div class="found ${last}" style="--c:${colorOf(App.players[st.explodedBy[i]])}">${svg(MINE)}</div>`
@@ -3143,9 +3140,8 @@
           : `<div class="hunt"><p>${this.lastText()}</p>${st.gameOver ? '' : `<p class="goal ${safeMode ? 'safe' : ''}">${mine
             ? `${App.mode === 'local' ? escapeHtml(turnP.name) + ' chạm' : 'Chạm'} vào ô <b>${safeMode ? 'an toàn' : 'có mìn'}</b>` : `${escapeHtml(turnP.name)} đang tìm mìn`} <small>còn ${left} quả</small></p>`}</div>`;
         const pick = (id, text, off) => `<button class="${this.mode === id ? 'on' : ''} ${id}" aria-pressed="${this.mode === id}" ${off ? 'disabled' : ''} onclick="${M}.setMode('${id}')">${text}</button>`;
-        const tools = !hunt ? `<div class="row" style="align-items:center"><p class="muted grow">Còn ${st.safeRemaining} ô an toàn</p>
-            <button class="btn sm ${flagMode ? 'on' : ''}" aria-pressed="${flagMode}" onclick="${M}.setMode(${flagMode ? "'open'" : "'flag'"})">${icon('flag')}${flagMode ? 'Đang cắm cờ' : 'Cắm cờ'}</button></div>`
-          : `<div class="row"><div class="seg modes">${pick('mine', 'Tìm mìn')}${pick('safe', `Mở an toàn (${mine ? st.probes : this.PROBES})`, !mine || !st.probes)}${this.noFlag ? '' : pick('flag', 'Cờ')}</div><button class="btn sm pass" ${mine ? '' : 'disabled'} onclick="${M}.pass()">Xong lượt</button></div>`;
+        const tools = !hunt ? `<p class="hintline">Còn ${st.safeRemaining} ô an toàn</p>`
+          : `<div class="row"><div class="seg modes">${pick('mine', 'Tìm mìn')}${pick('safe', `Mở an toàn (${mine ? st.probes : this.PROBES})`, !mine || !st.probes)}</div><button class="btn sm pass" ${mine ? '' : 'disabled'} onclick="${M}.pass()">Xong lượt</button></div>`;
         UI.stage(`
           ${UI.seats(App.players.map((p, i) => ({ p, on: !st.gameOver && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
           ${status}
@@ -3161,21 +3157,11 @@
         if (!this.state.gameOver && (App.mode === 'local' || turnP.id === App.myId)) App.sendGameAction({ type: 'PASS' }, turnP.id);
       },
 
-      toggleFlag(idx) {
-        if (this.noFlag || this.state.gameOver || this.state.revealed[idx]) return;
-        SoundFX.play('tap');
-        if (!this.flags.delete(idx)) this.flags.add(idx);
-        this.render();
-      },
-
       openCell(idx) {
         const st = this.state;
         if (st.gameOver || st.revealed[idx]) return;
-        if (this.mode === 'flag') return this.toggleFlag(idx);
         const turnP = App.players[st.turnIdx];
         if (App.mode === 'online' && turnP.id !== App.myId) return showToast(`Đang đến lượt ${turnP.name}.`);
-        // Đang tìm mìn thì ô cắm cờ chính là ô muốn chạm, chỉ chặn khi muốn mở ô an toàn
-        if (this.mode !== 'mine' && this.flags.has(idx)) return showToast('Ô này đang cắm cờ. Bật Cắm cờ rồi chạm lại để gỡ.');
         App.sendGameAction({ type: this.mode === 'safe' ? 'PROBE' : 'OPEN', idx }, turnP.id);
       },
 
@@ -3254,7 +3240,6 @@
         SoundFX.play(data.sound || 'tap');
         // Hết quyền mở hoặc đổi lượt thì quay về tìm mìn, khỏi chạm nhầm kiểu
         if (this.mode === 'safe' && (!st.probes || st.last.kind !== 'probe')) this.mode = 'mine';
-        this.flags.forEach(i => { if (st.revealed[i]) this.flags.delete(i); });
         this.render();
         if (!st.gameOver) return;
         const [s0, s1] = st.scores, [p0, p1] = App.players, unit = ' điểm';
