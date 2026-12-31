@@ -764,9 +764,8 @@
           <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
       { id: 'sudoku', title: 'Sudoku', kind: 'Cùng giải một bảng, giành nhau từng ô.', minP: 2, maxP: 2,
         rules: online => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9.</p>
-          <ul><li><b>Điền đúng:</b> 1 điểm, ô mang màu của bạn.</li>
-          <li><b>Khép kín</b> một hàng, cột hoặc khối: thêm 3 điểm. Coi chừng dọn cỗ cho người kia!</li>
-          <li><b>Điền sai:</b> trừ 1 điểm${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li></ul>
+          <ul><li><b>Điền đúng:</b> 1 đến 5 điểm, ô càng khó suy ra càng nhiều điểm. Xung quanh kín dần thì ô khó thành ô dễ, nên nghĩ ra sớm được nhiều hơn.</li>
+          <li><b>Điền sai:</b> trừ đúng số điểm của ô đó${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li></ul>
           <p>${online ? 'Hai người điền cùng lúc, không chờ lượt. Ghi nháp chỉ mình bạn thấy. Cả hai cùng bấm Bí quá thì mở một ô.' : 'Hai người thay nhau, mỗi lượt điền một ô.'}</p>` },
       { id: 'trio', title: 'Bộ ba', kind: 'Nhìn nhanh, tìm ra 3 thẻ thành bộ.', minP: 2, maxP: 2,
         rules: online => {
@@ -3366,7 +3365,17 @@
         }
         return { given: g, sol, n, ok: n === want && logical(g) === level };
       }
-      return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt };
+      // Điểm của số d ở ô i, tính theo cách suy luận dễ nhất tìm ra được nó trên bảng lúc này
+      function worth(v, i, d) {
+        const units = [UNITS[18 + BOX[i]], UNITS[ROW[i]], UNITS[9 + COL[i]]];
+        const only = u => u.every(j => j === i || v[j] || PEERS[j].some(p => v[p] === d)); // trong vùng này d chỉ còn chỗ ở ô i
+        if (units.some(u => u.every(j => j === i || v[j]))) return 1; // ô trống cuối cùng của một vùng
+        if (only(units[0])) return 2;                                 // soi trong khối
+        if (only(units[1]) || only(units[2])) return 3;               // soi theo hàng, cột
+        return new Set(PEERS[i].map(p => v[p]).filter(Boolean)).size === 8 ? 3 : 5; // loại trừ 8 số kia, hoặc phải kết hợp nhiều bước
+      }
+
+      return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt, worth };
     })();
 
     GameEngine.modules.sudoku = {
@@ -3432,14 +3441,14 @@
           const { i, d } = msg;
           if (!Number.isInteger(i) || i < 0 || i > 80 || !(d >= 1 && d <= 9) || st.by[i] !== null) return;
           if (!local && Date.now() < this.lockUntil[who]) return;
+          const gain = SudokuGen.worth(st.v, i, this.sol[i]);
           if (this.sol[i] !== d) {
-            st.scores[who]--;
+            st.scores[who] -= gain; // mất đúng số điểm của ô, để đoán bừa ô khó không có lời
             this.lockUntil[who] = Date.now() + this.LOCK_MS - 300;
             if (local) st.turnIdx = 1 - who;
-            return this.sync({ type: 'bad', who, i });
+            return this.sync({ type: 'bad', who, i, gain });
           }
           const units = this.fill(i, who);
-          const gain = 1 + 3 * units.length;
           st.scores[who] += gain;
           if (local) st.turnIdx = 1 - who;
           return this.sync({ type: 'ok', who, i, gain, units });
@@ -3488,7 +3497,7 @@
         }
         if (ev.type === 'bad' && ev.who === meIdx) this.startLock();
         if (ev.type === 'bad' && navigator.vibrate) navigator.vibrate(ev.who === meIdx ? 120 : 0);
-        SoundFX.play({ ok: ev.units && ev.units.length ? 'score' : 'tap', bad: 'error', hint: 'turn', start: 'turn' }[ev.type] || 'tap');
+        SoundFX.play({ ok: ev.gain > 2 ? 'score' : 'tap', bad: 'error', hint: 'turn', start: 'turn' }[ev.type] || 'tap');
         this.render();
         this.flash = [];
         if (!st.over) return;
@@ -3546,14 +3555,14 @@
         const st = this.state, ev = this.ev, local = App.mode === 'local';
         if (!st.ready) return 'Đang tạo bảng mới...';
         if (st.over) return 'Đã điền hết bảng';
-        if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ 1 điểm.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
+        if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ ${this.ev.type === 'bad' ? this.ev.gain + ' điểm' : 'điểm'}.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
         const name = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
         let s = '';
-        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${ev.units.length ? ', khép được ' + (ev.units.length > 1 ? ev.units.length + ' vùng' : ev.units[0] < 9 ? 'một hàng' : ev.units[0] < 18 ? 'một cột' : 'một khối') : ''}.`;
-        else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ 1 điểm.`;
+        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', ', ô khó', '', ', ô rất khó'][ev.gain]}.`;
+        else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ ${ev.gain} điểm.`;
         else if (ev && ev.type === 'hint') s = 'Đã mở một ô gợi ý, không ai được điểm.';
         else if (ev && ev.type === 'stuck' && st.stuck[ev.who]) s = UI.isMe(App.players[ev.who]) ? 'Đã báo bí, chờ người kia cũng bí mới mở gợi ý.' : `${name(ev.who)} đang bí. Bạn cũng bí thì bấm Bí quá.`;
-        return local ? `${s} ${UI.turnText(App.players[st.turnIdx])}` : s || 'Khép kín hàng, cột hoặc khối được thêm 3 điểm';
+        return local ? `${s} ${UI.turnText(App.players[st.turnIdx])}` : s || 'Ô càng khó càng nhiều điểm';
       },
 
       render() {

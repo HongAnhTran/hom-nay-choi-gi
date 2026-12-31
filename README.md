@@ -17,7 +17,7 @@
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
 | **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; ba mức khó. |
 | **Dò mìn** | Đọc các con số để đoán chỗ có mìn. Mức dễ thì né mìn lấy điểm, mức khó thì thi nhau săn mìn. |
-| **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; khép kín hàng, cột, khối được thưởng. |
+| **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; ô càng khó suy ra càng nhiều điểm. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
 | **Cờ gánh** | Trò dân gian xứ Quảng: đi vào giữa hai quân đối thủ là cả hai đổi thành màu của mình. |
 | **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
