@@ -17,7 +17,7 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
 | **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper. On easy you avoid the mines, on hard you race to find them. |
-| **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells. Harder deductions score more. |
+| **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells. Harder deductions score more. On the higher levels, digits in marked cells stay hidden from the other player. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
 | **Cờ gánh** | Carrying chess | A folk game from Quảng Nam: step between two enemy pieces and both turn to your colour. |
 | **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |

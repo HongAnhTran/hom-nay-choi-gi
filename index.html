@@ -267,6 +267,8 @@
     .su:nth-child(3n) { border-right-color: var(--ink); } .su:nth-child(9n) { border-right: 0; }
     .su:nth-child(n+19):nth-child(-n+27), .su:nth-child(n+46):nth-child(-n+54) { border-bottom-color: var(--ink); } .su:nth-child(n+73) { border-bottom: 0; }
     .su.given { font-weight: 700; background: #faf0f3; }
+    .su.secret { position: relative; } .su.secret::after { content: ''; position: absolute; inset: 3px; border: 1.5px dashed #c98aa3; border-radius: 50%; pointer-events: none; }
+    .su.hid { background: color-mix(in srgb, currentColor 16%, #fff); }
     .su.near { background: #fdeaf0; } .su.same { background: #ffe7a8; } .su.sel { background: var(--mark); }
     .su:focus-visible { outline-offset: -3px; box-shadow: none; }
     .su.last { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
@@ -763,9 +765,10 @@
           <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
           <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
       { id: 'sudoku', title: 'Sudoku', kind: 'Cùng giải một bảng, giành nhau từng ô.', minP: 2, maxP: 2,
-        rules: online => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9.</p>
-          <ul><li><b>Điền đúng:</b> 1 đến 5 điểm, ô càng khó suy ra càng nhiều điểm. Xung quanh kín dần thì ô khó thành ô dễ, nên nghĩ ra sớm được nhiều hơn.</li>
-          <li><b>Điền sai:</b> trừ đúng số điểm của ô đó${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li></ul>
+        rules: (online, opts) => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9.</p>
+          <ul><li><b>Điền đúng:</b> 1 đến 5 điểm, ô càng khó suy ra càng nhiều điểm.</li>
+          <li><b>Điền sai:</b> trừ đúng số điểm của ô đó${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li>
+          ${online && opts && opts.level > 1 ? '<li><b>Ô có vòng tròn</b> là ô bí mật: ai điền thì người kia không thấy số, phải tự suy ra rồi điền để mở (không có điểm).</li>' : ''}</ul>
           <p>${online ? 'Hai người điền cùng lúc, không chờ lượt. Ghi nháp chỉ mình bạn thấy. Cả hai cùng bấm Bí quá thì mở một ô.' : 'Hai người thay nhau, mỗi lượt điền một ô.'}</p>` },
       { id: 'trio', title: 'Bộ ba', kind: 'Nhìn nhanh, tìm ra 3 thẻ thành bộ.', minP: 2, maxP: 2,
         rules: online => {
@@ -3351,12 +3354,13 @@
       }
 
       // Một lần thử: bỏ dần số tới khi còn đúng want số. Trả về bảng, hoặc null nếu bảng này không bỏ thêm được
-      function attempt(want, level, rnd = Math.random) {
+      // Các ô trong first được bỏ trống trước tiên
+      function attempt(want, level, first = [], rnd = Math.random) {
         const sol = new Array(81).fill(0);
         solve(sol, 1, sol, rnd);
         const g = sol.slice();
         let n = 81;
-        for (const i of seededShuffle([...sol.keys()], rnd)) {
+        for (const i of [...first, ...seededShuffle([...sol.keys()].filter(i => !first.includes(i)), rnd)]) {
           const d = g[i];
           // Bỏ được số này không? Thử các số khác vào ô đó: nếu có lời giải nào nữa thì phải giữ lại
           g[i] = 0;
@@ -3410,6 +3414,11 @@
         2: { givens: 24, logic: 2, maxEasy: 81, fits: t => t.hard <= 2 },
         3: { givens: 24, logic: 2, maxEasy: 15, fits: t => t.hard >= 3 }
       },
+      // Ô bí mật: ai điền thì người kia không thấy số. Vừa là ô chính giữa mỗi khối, Khó là cả đường chéo của khối
+      secrets(level) {
+        const mid = [10, 13, 16, 37, 40, 43, 64, 67, 70];
+        return level === 1 ? [] : level === 2 ? mid : mid.flatMap(c => [c, c - 10, c + 10]);
+      },
       LOCK_MS: 5000,
       timer: null,
       keyFn: null,
@@ -3427,7 +3436,7 @@
         this.flash = [];
         this.sol = null;          // lời giải chỉ có ở máy chủ phòng
         this.lockUntil = [0, 0];
-        this.state = { ready: false, v: Array(81).fill(0), by: Array(81).fill(null), scores: [0, 0], stuck: [false, false], turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, over: false };
+        this.state = { ready: false, v: Array(81).fill(0), by: Array(81).fill(null), hid: Array(81).fill(null), scores: [0, 0], stuck: [false, false], turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, over: false };
         this.keyFn = e => this.onKey(e);
         document.addEventListener('keydown', this.keyFn);
         this.render();
@@ -3445,7 +3454,7 @@
       generate(want, t0, best) {
         const slice = performance.now();
         do {
-          const r = SudokuGen.attempt(want.givens, want.logic);
+          const r = SudokuGen.attempt(want.givens, want.logic, this.secrets(this.options.level));
           if (!r.ok) continue;
           const t = want.logic === 1 ? null : SudokuGen.trial(r.given, r.sol, want.maxEasy);
           if (want.fits(t)) return this.begin(r);
@@ -3472,14 +3481,18 @@
 
         if (msg.type === 'FILL') {
           const { i, d } = msg;
-          if (!Number.isInteger(i) || i < 0 || i > 80 || !(d >= 1 && d <= 9) || st.by[i] !== null) return;
+          if (!Number.isInteger(i) || i < 0 || i > 80 || !(d >= 1 && d <= 9) || !this.open(i, who)) return;
           if (!local && Date.now() < this.lockUntil[who]) return;
-          const gain = SudokuGen.worth(st.v, i, this.sol[i]);
+          const gain = SudokuGen.worth(this.view(who), i, this.sol[i]);
           if (this.sol[i] !== d) {
             st.scores[who] -= gain; // mất đúng số điểm của ô, để đoán bừa ô khó không có lời
             this.lockUntil[who] = Date.now() + this.LOCK_MS - 300;
             if (local) st.turnIdx = 1 - who;
             return this.sync({ type: 'bad', who, i, gain });
+          }
+          if (st.by[i] !== null) { // tự suy ra số người kia đã giấu: mở cho mình, không có điểm
+            st.hid[i] = null;
+            return this.sync({ type: 'peek', who, i });
           }
           const units = this.fill(i, who);
           st.scores[who] += gain;
@@ -3508,25 +3521,35 @@
         st.v[i] = this.sol[i];
         st.by[i] = who;
         st.stuck = [false, false];
+        if (App.mode === 'online' && who < 2 && this.isSecret(i)) st.hid[i] = 1 - who;
         st.over = st.by.every(b => b !== null);
+        if (st.over) st.hid.fill(null);
         return SudokuGen.UNITS.map((u, k) => k).filter(k => SudokuGen.UNITS[k].includes(i) && SudokuGen.UNITS[k].every(c => st.by[c] !== null));
       },
 
       sync(ev) {
-        const payload = { state: this.state, ev };
-        if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload });
-        this.applySync(payload);
+        // Mỗi người chỉ được gửi những số mà họ được thấy
+        App.players.forEach((p, k) => {
+          if (App.mode === 'online' && p.id !== App.myId) App.sendToPeer(p.id, { type: 'GAME_SYNC', payload: { state: { ...this.state, v: this.view(k), hid: this.state.hid.slice() }, ev } });
+        });
+        this.applySync({ state: this.state, ev });
       },
+      isSecret(i) { return this.secrets(this.options.level).includes(i); },
+      view(who) { const st = this.state; return st.v.map((d, i) => st.hid[i] !== null && st.hid[i] === who ? 0 : d); },
+      open(i, who) { const st = this.state; return st.by[i] === null || (st.hid[i] !== null && st.hid[i] === who); },
       onClientSync(payload) { this.applySync(payload); },
 
       applySync({ state, ev }) {
         const st = this.state = state;
         this.ev = ev;
         const meIdx = App.mode === 'local' ? -1 : App.players.findIndex(p => p.id === App.myId);
-        if (ev.type === 'ok' || ev.type === 'hint') {
-          delete this.notes[ev.i];
-          SudokuGen.PEERS[ev.i].forEach(p => { if (this.notes[p]) this.notes[p] &= ~(1 << st.v[ev.i]); });
-          this.flash = ev.units.flatMap(k => SudokuGen.UNITS[k]);
+        if (['ok', 'hint', 'peek'].includes(ev.type)) {
+          const d = this.view(meIdx)[ev.i];
+          if (d) { // số bị che thì giữ nguyên nháp
+            delete this.notes[ev.i];
+            SudokuGen.PEERS[ev.i].forEach(p => { if (this.notes[p]) this.notes[p] &= ~(1 << d); });
+          }
+          this.flash = (ev.units || []).flatMap(k => SudokuGen.UNITS[k]);
         }
         if (ev.type === 'bad' && ev.who === meIdx) this.startLock();
         if (ev.type === 'bad' && navigator.vibrate) navigator.vibrate(ev.who === meIdx ? 120 : 0);
@@ -3557,7 +3580,7 @@
         const st = this.state, i = this.sel;
         if (!st.ready || st.over) return;
         if (i === null) return showToast('Chạm một ô trống trước đã.');
-        if (st.by[i] !== null) return;
+        if (!this.open(i, App.players.findIndex(p => p.id === this.actor()))) return;
         if (this.noteMode) {
           SoundFX.play('tap');
           this.notes[i] = (this.notes[i] || 0) ^ (1 << d);
@@ -3591,7 +3614,8 @@
         if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ ${this.ev.type === 'bad' ? this.ev.gain + ' điểm' : 'điểm'}.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
         const name = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
         let s = '';
-        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.`;
+        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.${st.hid[ev.i] === null ? '' : UI.isMe(App.players[ev.who]) ? ' Người kia không thấy số này.' : ' Số bị che với bạn.'}`;
+        else if (ev && ev.type === 'peek') s = `${name(ev.who)} đã tự suy ra một số bị che.`;
         else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ ${ev.gain} điểm.`;
         else if (ev && ev.type === 'hint') s = 'Đã mở một ô gợi ý, không ai được điểm.';
         else if (ev && ev.type === 'stuck' && st.stuck[ev.who]) s = UI.isMe(App.players[ev.who]) ? 'Đã báo bí, chờ người kia cũng bí mới mở gợi ý.' : `${name(ev.who)} đang bí. Bạn cũng bí thì bấm Bí quá.`;
@@ -3601,17 +3625,18 @@
       render() {
         const st = this.state, M = 'GameEngine.modules.sudoku', G = SudokuGen;
         const local = App.mode === 'local', sel = this.sel;
-        const near = sel === null ? [] : G.PEERS[sel], same = sel !== null ? st.v[sel] : 0;
-        const cells = st.v.map((d, i) => {
-          const by = st.by[i], note = this.notes[i];
-          const cls = ['su', by === -1 ? 'given' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
+        const mePos = local ? -1 : App.players.findIndex(p => p.id === App.myId), v = this.view(mePos);
+        const near = sel === null ? [] : G.PEERS[sel], same = sel !== null ? v[sel] : 0;
+        const cells = v.map((d, i) => {
+          const by = st.by[i], note = this.notes[i], hid = by !== null && !d;
+          const cls = ['su', by === -1 ? 'given' : '', !local && !st.over && this.isSecret(i) ? 'secret' : '', hid ? 'hid' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
             this.flash.includes(i) ? 'flash' : '', this.ev && this.ev.i === i && this.ev.type !== 'bad' ? 'last' : ''].join(' ');
-          const inner = d ? d : note ? `<small>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i>${note >> k & 1 ? k : ''}</i>`).join('')}</small>` : '';
-          return `<button class="${cls}" ${by === 0 || by === 1 ? `style="color:${colorOf(App.players[by])}"` : ''} aria-label="Hàng ${G.ROW[i] + 1} cột ${G.COL[i] + 1}, ${d || 'trống'}" onclick="${M}.select(${i})">${inner}</button>`;
+          const inner = d ? d : note ? `<small>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i>${note >> k & 1 ? k : ''}</i>`).join('')}</small>` : hid ? '?' : '';
+          return `<button class="${cls}" ${by === 0 || by === 1 ? `style="color:${colorOf(App.players[by])}"` : ''} aria-label="Hàng ${G.ROW[i] + 1} cột ${G.COL[i] + 1}, ${d || (hid ? 'bị che' : 'trống')}" onclick="${M}.select(${i})">${inner}</button>`;
         }).join('');
-        const count = d => st.v.filter(x => x === d).length;
+        const count = d => v.filter(x => x === d).length;
         const off = !st.ready || st.over || (this.locked() && !this.noteMode);
-        const me = App.players.findIndex(p => p.id === App.myId), mineStuck = !local && st.stuck[me];
+        const mineStuck = !local && st.stuck[mePos];
         UI.stage(`
           ${UI.seats(App.players.map((p, i) => ({ p, on: local && !st.over && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
           <p class="status one">${this.statusText()}</p>
