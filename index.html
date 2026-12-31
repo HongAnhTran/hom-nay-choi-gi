@@ -3372,7 +3372,7 @@
         if (units.some(u => u.every(j => j === i || v[j]))) return 1; // ô trống cuối cùng của một vùng
         if (only(units[0])) return 2;                                 // soi trong khối
         if (only(units[1]) || only(units[2])) return 3;               // soi theo hàng, cột
-        return new Set(PEERS[i].map(p => v[p]).filter(Boolean)).size === 8 ? 3 : 5; // loại trừ 8 số kia, hoặc phải kết hợp nhiều bước
+        return new Set(PEERS[i].map(p => v[p]).filter(Boolean)).size === 8 ? 4 : 5; // gộp hàng, cột, khối loại trừ 8 số kia; hoặc phải kết hợp nhiều bước
       }
 
       return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt, worth };
@@ -3558,7 +3558,7 @@
         if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ ${this.ev.type === 'bad' ? this.ev.gain + ' điểm' : 'điểm'}.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
         const name = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
         let s = '';
-        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', ', ô khó', '', ', ô rất khó'][ev.gain]}.`;
+        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.`;
         else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ ${ev.gain} điểm.`;
         else if (ev && ev.type === 'hint') s = 'Đã mở một ô gợi ý, không ai được điểm.';
         else if (ev && ev.type === 'stuck' && st.stuck[ev.who]) s = UI.isMe(App.players[ev.who]) ? 'Đã báo bí, chờ người kia cũng bí mới mở gợi ý.' : `${name(ev.who)} đang bí. Bạn cũng bí thì bấm Bí quá.`;
