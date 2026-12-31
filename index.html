@@ -298,10 +298,12 @@
     .slots button { height: 58px; padding: 2px; border: 1.5px solid var(--line-2); border-radius: 8px; background: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 700; min-width: 0; }
     .slots .cur { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
     .slots small { display: flex; flex-wrap: wrap; justify-content: center; font-size: 14px; line-height: 17px; font-weight: 600; color: var(--ink-2); } .slots small i { font-style: normal; width: 13px; text-align: center; }
+    .slots small .not { color: #b98a9b; font-weight: 500; text-decoration: line-through; } .slots small.many { font-size: 12px; line-height: 14px; } .slots small.many i { width: 11px; }
     .slots .bin { font-size: 13px; line-height: 1.25; font-weight: 600; color: #94707e; background: #f3dbe3; border-style: dashed; }
     .keys { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
     .keys .btn { font-size: 20px; min-height: 48px; padding: 0; }
     .n-no.n-no { background: #f3dbe3; border-color: #f3dbe3; color: #b98a9b; text-decoration: line-through; text-decoration-thickness: 2px; }
+    .n-not.n-not { background: #fff; border: 1.5px dashed #b0708a; color: #b98a9b; text-decoration: line-through; }
     .n-in.n-in { background: #ffe08a; border-color: #d9a21b; color: #4a3200; }
     .guesses { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
     .guesses th { font-size: 12px; font-weight: 600; padding: 5px 0 3px; white-space: nowrap; } .guesses th.a, .guesses th.b { width: 66px; }
@@ -2733,7 +2735,7 @@
         this.seed = seed;
         this.noteMode = false;
         this.box = 'no';      // ô đang ghi nháp: 'no' là ô "Không có", còn lại là thứ tự ô đoán
-        this.notes = {};      // nháp riêng của máy này: { 'no-3': 1, '0-7': 1 }
+        this.notes = {};      // nháp riêng của máy này, theo 'ô-số': 1 là có thể (hoặc nằm trong ô "Không có"), 2 là chắc chắn không ở ô đó
         this.noteKey = '';    // nháp thuộc mật mã nào
         this.round = 1;
         this.endAt = 0;
@@ -2883,7 +2885,9 @@
       toggleNote(d) {
         SoundFX.play('tap');
         const k = this.box + '-' + d;
-        if (this.notes[k]) delete this.notes[k]; else this.notes[k] = 1;
+        if (!this.notes[k]) this.notes[k] = 1;
+        else if (this.notes[k] === 1 && this.box !== 'no') this.notes[k] = 2;
+        else delete this.notes[k];
         try { sessionStorage.setItem('tutaphub_code_notes', JSON.stringify({ key: this.noteKey, notes: this.notes })); } catch (e) { /* không lưu được thì vẫn chơi bình thường */ }
         this.render();
       },
@@ -2906,11 +2910,14 @@
           : st.answer ? `<b>${escapeHtml(App.players[st.hist[st.hist.length - 1].who].name)}</b> phá được mã <b>${st.answer}</b>!${st.phase === 'won' ? ' Mã tiếp theo sắp bắt đầu.' : ''}`
           : `${escapeHtml(st.msg)} ${UI.turnText(p, ' đoán')}`;
         const note = this.noteMode, digits = [...'1234567890'];
-        const small = box => `<small>${digits.filter(d => this.notes[box + '-' + d]).map(d => `<i>${d}</i>`).join('')}</small>`;
+        const small = box => {
+          const maybe = digits.filter(d => this.notes[box + '-' + d] === 1), not = digits.filter(d => this.notes[box + '-' + d] === 2);
+          return `<small class="${maybe.length + not.length > 6 ? 'many' : ''}">${maybe.map(d => `<i>${d}</i>`).join('')}${not.map(d => `<i class="not">${d}</i>`).join('')}</small>`;
+        };
         const slots = Array.from({ length: st.len }, (_, i) =>
           `<button class="${play && (note ? this.box === i : this.at === i) ? 'cur' : ''}" aria-label="Ô ${i + 1}" onclick="${M}.pick(${i})">${!note && this.input[i] || small(i)}</button>`).join('')
           + (note ? `<button class="bin ${this.box === 'no' ? 'cur' : ''}" onclick="${M}.pick('no')">Không có</button>` : '');
-        const keys = digits.map(d => `<button class="btn ${this.notes['no-' + d] ? 'n-no' : note && this.notes[this.box + '-' + d] ? 'n-in' : ''}" ${
+        const keys = digits.map(d => `<button class="btn ${this.notes['no-' + d] ? 'n-no' : note ? ['', 'n-in', 'n-not'][this.notes[this.box + '-' + d] || 0] : ''}" ${
           !play || (!note && !st.dup && this.input.includes(d)) ? 'disabled' : ''} aria-label="${note ? 'Nháp' : 'Nhập'} số ${d}" onclick="${M}.press('${d}')">${d}</button>`).join('');
         const list = st.hist.length ? `<table class="guesses"><thead><tr><th></th><th colspan="${st.len}"></th><th class="a">Đúng chỗ</th><th class="b">Sai chỗ</th></tr></thead><tbody>${st.hist.slice().reverse().map(g =>
             `<tr style="--c:${colorOf(App.players[g.who])}"><td><span class="dot" title="${escapeHtml(App.players[g.who].name)}"></span></td>${
@@ -2922,7 +2929,7 @@
           ${st.phase === 'end' ? '' : `<div class="slots">${slots}</div>
           <div class="keys">${keys}</div>
           <div class="row"><button class="btn ${note ? 'on' : ''}" aria-pressed="${note}" ${play ? '' : 'disabled'} onclick="${M}.toggleMode()">${note ? 'Xong nháp' : 'Nháp'}</button>
-            ${note ? `<p class="muted grow" style="align-self:center">${this.box === 'no' ? 'Chạm những số bạn nghĩ không có' : `Chạm những số có thể ở ô ${this.box + 1}`}</p>`
+            ${note ? `<p class="muted grow" style="align-self:center">${this.box === 'no' ? 'Chạm những số bạn nghĩ không có' : `Ô ${this.box + 1}: chạm 1 lần là <b>có thể</b>, 2 lần là <b>không phải</b>`}</p>`
               : `<button class="btn" aria-label="Xóa số vừa nhập" ${this.input.some(Boolean) ? '' : 'disabled'} onclick="${M}.back()">${icon('erase')}</button>
             <button class="btn main grow" ${mine && this.full() ? '' : 'disabled'} onclick="${M}.guess()">Đoán</button>`}</div>`}
           ${list}`);
