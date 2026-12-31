@@ -175,6 +175,11 @@
     .intro { display: grid; gap: 12px; padding: 20px 18px; }
     .kind { font-weight: 600; font-size: 17px; line-height: 1.4; }
     .intro ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+    .intro h3, .modal-body h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+    .pts { display: grid; grid-template-columns: 34px 1fr; gap: 4px 8px; margin: 0; } .pts dt { font-weight: 700; color: var(--green); } .pts dd { margin: 0; }
+    .warn { background: #fdeaf0; border-radius: 10px; padding: 12px 14px; } .warn h3 { color: var(--red); }
+    .warn ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+    .kind + .opt { border-top: 0; padding-top: 0; margin-top: 0; }
     .opt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; font-weight: 600; font-size: 15px; }
     .seg { display: flex; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
     .seg button { min-height: 42px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
@@ -269,6 +274,7 @@
     .su.given { font-weight: 700; background: #faf0f3; }
     .su.secret { position: relative; } .su.secret::after { content: ''; position: absolute; inset: 3px; border: 1.5px dashed #c98aa3; border-radius: 50%; pointer-events: none; }
     .su.hid { background: color-mix(in srgb, currentColor 16%, #fff); }
+    .su.answer { color: #b98a9b; font-weight: 500; }
     .su.near { background: #fdeaf0; } .su.same { background: #ffe7a8; } .su.sel { background: var(--mark); }
     .su:focus-visible { outline-offset: -3px; box-shadow: none; }
     .su.last { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
@@ -279,6 +285,10 @@
     .digits { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 0 -8px; }
     .digits .btn { padding: 0; min-height: 48px; font-size: 21px; } .digits .pencil { color: var(--ink-2); font-size: 16px; border-style: dashed; }
     .status.one { font-size: 14px; }
+    .status.alert { background: var(--red); color: #fff; border-radius: 10px; padding: 8px 12px; display: grid; gap: 1px; }
+    .status.alert.other { background: #fdeaf0; color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+    .status.alert b { font-size: 16px; }
+    .nm .miss { color: var(--red); font-weight: 600; } .nm .near-loss { background: var(--red); color: #fff; border-radius: 4px; padding: 0 3px; } .seat.on .miss { color: inherit; } .seat.on .near-loss { background: #fff; color: var(--red); }
     #screen-game { margin-bottom: -20px; }
 
     /* Bộ ba */
@@ -764,13 +774,18 @@
           <ul><li>Mở ô an toàn: cộng 1 điểm, kể cả khi mở ra cả vùng trống.</li><li>Mở trúng mìn: trừ 3 điểm.</li>
           <li>Bật <b>Cắm cờ</b> để đánh dấu ô nghi có mìn. Cắm cờ không mất lượt.</li></ul>
           <p>Mở hết ô an toàn, ai nhiều điểm hơn thì thắng.</p>` },
-      { id: 'sudoku', title: 'Sudoku', kind: 'Cùng giải một bảng, giành nhau từng ô.', minP: 2, maxP: 2,
-        rules: (online, opts) => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9.</p>
-          <ul><li><b>Điền đúng:</b> 1 đến 5 điểm, ô càng khó suy ra càng nhiều điểm.</li>
-          <li><b>Điền sai:</b> trừ đúng số điểm của ô đó${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li>
-          ${!(opts && opts.level > 1) ? '' : online ? '<li><b>Ô có vòng tròn</b> là ô bí mật: ai điền thì người kia không thấy số, phải tự suy ra rồi điền để mở (không có điểm).</li>'
-            : '<li><b>Ô có vòng tròn</b> là ô bí mật: điền xong số bị giấu. Tới lượt mình, chạm vào ô mình đã điền để xem lại. Suy ra được số người kia giấu thì điền vào để mở, không có điểm nhưng vẫn còn lượt.</li>'}</ul>
-          <p>${online ? 'Hai người điền cùng lúc, không chờ lượt. Ghi nháp chỉ mình bạn thấy. Cả hai cùng bấm Bí quá thì mở một ô.' : 'Hai người thay nhau, mỗi lượt điền một ô.'}</p>` },
+      { id: 'sudoku', title: 'Sudoku', kind: 'Cùng giải một bảng, giành nhau từng ô.', minP: 2, maxP: 2, optionFirst: true,
+        rules: (online, opts) => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9. ${online ? 'Hai người điền cùng lúc, không chờ lượt.' : 'Hai người thay nhau, mỗi lượt điền một ô.'} Điền kín bảng, ai nhiều điểm hơn thì thắng.</p>
+          <div class="warn"><h3>Điền sai đủ 3 lần là thua luôn</h3>
+          <ul><li>Thua dù đang nhiều điểm hơn.</li><li>Mỗi lần sai bị trừ đúng số điểm của ô đó.</li>
+          <li>${online ? 'Sai lần 1 chờ 5 giây, lần 2 chờ 10 giây mới được điền tiếp.' : 'Sai thì mất lượt.'}</li><li>Ô mình từng điền sai thì điền lại không có điểm.</li></ul></div>
+          <div><h3>Điền đúng: ô càng khó càng nhiều điểm</h3>
+          <dl class="pts"><dt>+1</dt><dd>Ô trống cuối cùng của hàng, cột hoặc khối</dd><dt>+2</dt><dd>Soi trong khối là ra</dd><dt>+3</dt><dd>Phải soi theo hàng hoặc cột</dd>
+          <dt>+4</dt><dd>Gộp hàng, cột, khối để loại trừ 8 số kia</dd><dt>+5</dt><dd>Phải kết hợp nhiều bước</dd></dl></div>
+          ${!(opts && opts.level > 1) ? '' : `<div><h3>Ô có vòng tròn là ô bí mật</h3><ul>${online
+            ? '<li>Ai điền thì người kia chỉ thấy dấu ?, không thấy số.</li><li>Tự suy ra được thì điền vào để mở. Không có điểm, sai vẫn bị trừ và tính một lần sai.</li>'
+            : '<li>Điền xong số bị giấu thành dấu ?. Tới lượt mình, chạm vào ô mình đã điền để xem lại.</li><li>Suy ra được số người kia giấu thì điền vào để mở. Không có điểm nhưng vẫn còn lượt.</li>'}</ul></div>`}
+          <p>${online ? '<b>Ghi nháp</b> chỉ mình bạn thấy. Cả hai cùng bấm <b>Bí quá</b> thì mở một ô, không ai được điểm.' : 'Bấm <b>Mở một ô</b> khi cả hai cùng bí, không ai được điểm.'}</p>` },
       { id: 'trio', title: 'Bộ ba', kind: 'Nhìn nhanh, tìm ra 3 thẻ thành bộ.', minP: 2, maxP: 2,
         rules: online => {
           const T = GameEngine.modules.trio, row = cs => `<div class="trio demo">${cs.map(c => `<div class="tri">${T.face(c)}</div>`).join('')}</div>`;
@@ -1569,7 +1584,7 @@
         const iAmReady = online && it.ready[this.myId];
         const label = !online ? 'Bắt đầu' : iAmReady ? `Chờ ${escapeHtml(other.name)} sẵn sàng...` : 'Sẵn sàng';
         const note = online && !iAmReady && it.ready[other.id] ? `<p class="hintline">${escapeHtml(other.name)} đã sẵn sàng</p>` : '';
-        UI.stage(`<div class="panel intro"><p class="kind">${g.kind}</p>${typeof g.rules === 'function' ? g.rules(online, opt && { [opt.key]: cur }) : g.rules}${options}</div>
+        UI.stage(`<div class="panel intro"><p class="kind">${g.kind}</p>${g.optionFirst ? options : ''}${typeof g.rules === 'function' ? g.rules(online, opt && { [opt.key]: cur }) : g.rules}${g.optionFirst ? '' : options}</div>
           <div class="go">${note}<button class="btn main wide" ${iAmReady ? 'disabled' : ''} onclick="App.setReady()">${label}</button></div>`);
       },
 
@@ -3420,7 +3435,8 @@
         const mid = [10, 13, 16, 37, 40, 43, 64, 67, 70];
         return level === 1 ? [] : level === 2 ? mid : mid.flatMap(c => [c, c - 10, c + 10]);
       },
-      LOCK_MS: 5000,
+      MAX_WRONG: 3,           // điền sai đủ số lần này thì thua luôn
+      LOCK_MS: [5000, 10000], // thời gian chờ sau lần sai thứ 1, thứ 2
       timer: null,
       keyFn: null,
 
@@ -3437,7 +3453,7 @@
         this.flash = [];
         this.sol = null;          // lời giải chỉ có ở máy chủ phòng
         this.lockUntil = [0, 0];
-        this.state = { ready: false, v: Array(81).fill(0), by: Array(81).fill(null), hid: Array(81).fill(null), scores: [0, 0], stuck: [false, false], turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, over: false };
+        this.state = { ready: false, v: Array(81).fill(0), by: Array(81).fill(null), hid: Array(81).fill(null), scores: [0, 0], stuck: [false, false], wrong: [0, 0], missed: [{}, {}], loser: null, turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, over: false };
         this.keyFn = e => this.onKey(e);
         document.addEventListener('keydown', this.keyFn);
         this.render();
@@ -3484,18 +3500,28 @@
           const { i, d } = msg;
           if (!Number.isInteger(i) || i < 0 || i > 80 || !(d >= 1 && d <= 9) || !this.open(i, who)) return;
           if (!local && Date.now() < this.lockUntil[who]) return;
-          const gain = SudokuGen.worth(this.view(who), i, this.sol[i]);
+          let gain = SudokuGen.worth(this.view(who), i, this.sol[i]);
           if (this.sol[i] !== d) {
             st.scores[who] -= gain; // mất đúng số điểm của ô, để đoán bừa ô khó không có lời
-            this.lockUntil[who] = Date.now() + this.LOCK_MS - 300;
+            st.missed[who][i] = 1;
+            if (++st.wrong[who] >= this.MAX_WRONG) {
+              st.loser = who;
+              st.over = true;
+              st.v = this.sol.slice(); // mở hết lời giải để cùng xem
+              st.hid.fill(null);
+              return this.sync({ type: 'bad', who, i, gain });
+            }
+            const wait = this.LOCK_MS[st.wrong[who] - 1];
+            this.lockUntil[who] = Date.now() + wait - 300;
             if (local) st.turnIdx = 1 - who;
-            return this.sync({ type: 'bad', who, i, gain });
+            return this.sync({ type: 'bad', who, i, gain, wait });
           }
           if (st.by[i] !== null) { // tự suy ra số người kia đã giấu: mở cho mình, không có điểm
             st.hid[i] = null;
             return this.sync({ type: 'peek', who, i });
           }
           const units = this.fill(i, who);
+          if (st.missed[who][i]) gain = 0; // đã đoán sai ô này thì điền lại không có điểm, để đoán dò không có lời
           st.scores[who] += gain;
           if (local) st.turnIdx = 1 - who;
           return this.sync({ type: 'ok', who, i, gain, units });
@@ -3559,19 +3585,20 @@
           }
           this.flash = (ev.units || []).flatMap(k => SudokuGen.UNITS[k]);
         }
-        if (ev.type === 'bad' && ev.who === meIdx) this.startLock();
+        if (ev.type === 'bad' && ev.who === meIdx && ev.wait) { this.lockGain = ev.gain; this.startLock(ev.wait); }
         if (ev.type === 'bad' && navigator.vibrate) navigator.vibrate(ev.who === meIdx ? 120 : 0);
         SoundFX.play({ ok: ev.gain > 2 ? 'score' : 'tap', bad: 'error', hint: 'turn', start: 'turn' }[ev.type] || 'tap');
         this.render();
         this.flash = [];
         if (!st.over) return;
         const [s0, s1] = st.scores, [p0, p1] = App.players;
-        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
-        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + ' điểm'], [p1, s1 + ' điểm']]), w ? [w.id] : []);
+        const w = st.loser !== null ? App.players[1 - st.loser] : s0 === s1 ? null : s0 > s1 ? p0 : p1;
+        const why = st.loser !== null ? `<p><b>${escapeHtml(App.players[st.loser].name)}</b> thua vì điền sai đủ ${this.MAX_WRONG} lần.</p>` : '';
+        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', why + UI.rank([[p0, s0 + ' điểm'], [p1, s1 + ' điểm']]), w ? [w.id] : []);
       },
 
-      startLock() {
-        this.lockEnd = Date.now() + this.LOCK_MS;
+      startLock(ms) {
+        this.lockEnd = Date.now() + ms;
         clearInterval(this.lockTimer);
         this.lockTimer = setInterval(() => {
           if (Date.now() >= this.lockEnd) clearInterval(this.lockTimer);
@@ -3615,16 +3642,26 @@
         e.preventDefault();
       },
 
+      // Khung cảnh báo sau khi điền sai: người sai thấy suốt lúc chờ, người kia thấy tới nước tiếp theo
+      warning() {
+        const st = this.state, ev = this.ev, mine = this.locked();
+        if (st.over || !st.ready || !(mine || (ev && ev.type === 'bad'))) return '';
+        const who = mine ? App.players.findIndex(p => p.id === App.myId) : ev.who, n = st.wrong[who];
+        const name = UI.isMe(App.players[who]) ? 'Bạn' : escapeHtml(App.players[who].name);
+        return `<b>${name} đã sai lần ${n}, trừ ${mine ? this.lockGain : ev.gain} điểm</b>
+          <span>${n === this.MAX_WRONG - 1 ? `Sai lần ${this.MAX_WRONG} là thua luôn!` : `Sai đủ ${this.MAX_WRONG} lần là thua.`}${mine ? ` Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây` : ''}</span>`;
+      },
+
       statusText() {
         const st = this.state, ev = this.ev, local = App.mode === 'local';
         if (!st.ready) return 'Đang tạo bảng mới...';
-        if (st.over) return 'Đã điền hết bảng';
-        if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ ${this.ev.type === 'bad' ? this.ev.gain + ' điểm' : 'điểm'}.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
+        if (st.over) return st.loser !== null ? `<b>${escapeHtml(App.players[st.loser].name)}</b> thua vì điền sai đủ ${this.MAX_WRONG} lần` : 'Đã điền hết bảng';
+        const warn = this.warning();
+        if (warn) return warn + (local ? `<span>${UI.turnText(App.players[st.turnIdx])}</span>` : '');
         const name = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
         let s = '';
-        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.${st.hid[ev.i] === null ? '' : local ? ' Số đã được giấu.' : UI.isMe(App.players[ev.who]) ? ' Người kia không thấy số này.' : ' Số bị che với bạn.'}`;
+        if (ev && ev.type === 'ok') s = `${name(ev.who)} ${ev.gain ? `được <b>${ev.gain} điểm</b>` : 'điền đúng ô từng sai, không có điểm'}${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.${st.hid[ev.i] === null ? '' : local ? ' Số đã được giấu.' : UI.isMe(App.players[ev.who]) ? ' Người kia không thấy số này.' : ' Số bị che với bạn.'}`;
         else if (ev && ev.type === 'peek') s = `${name(ev.who)} đã tự suy ra một số bị che.`;
-        else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ ${ev.gain} điểm.`;
         else if (ev && ev.type === 'hint') s = 'Đã mở một ô gợi ý, không ai được điểm.';
         else if (ev && ev.type === 'stuck' && st.stuck[ev.who]) s = UI.isMe(App.players[ev.who]) ? 'Đã báo bí, chờ người kia cũng bí mới mở gợi ý.' : `${name(ev.who)} đang bí. Bạn cũng bí thì bấm Bí quá.`;
         return local ? `${s} ${UI.turnText(App.players[st.turnIdx])}` : s || 'Ô càng khó càng nhiều điểm';
@@ -3637,7 +3674,7 @@
         const near = sel === null ? [] : G.PEERS[sel], same = sel !== null ? v[sel] : 0;
         const cells = v.map((d, i) => {
           const by = st.by[i], note = this.notes[i], hid = by !== null && !d;
-          const cls = ['su', by === -1 ? 'given' : '', !st.over && this.isSecret(i) ? 'secret' : '', hid ? 'hid' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
+          const cls = ['su', by === -1 ? 'given' : '', by === null && d ? 'answer' : '', !st.over && this.isSecret(i) ? 'secret' : '', hid ? 'hid' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
             this.flash.includes(i) ? 'flash' : '', this.ev && this.ev.i === i && this.ev.type !== 'bad' ? 'last' : ''].join(' ');
           const inner = d ? d : note ? `<small>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i>${note >> k & 1 ? k : ''}</i>`).join('')}</small>` : hid ? '?' : '';
           return `<button class="${cls}" ${by === 0 || by === 1 ? `style="color:${colorOf(App.players[by])}"` : ''} aria-label="Hàng ${G.ROW[i] + 1} cột ${G.COL[i] + 1}, ${d || (hid ? 'bị che' : 'trống')}" onclick="${M}.select(${i})">${inner}</button>`;
@@ -3646,8 +3683,8 @@
         const off = !st.ready || st.over || (this.locked() && !this.noteMode);
         const mineStuck = !local && st.stuck[mePos];
         UI.stage(`
-          ${UI.seats(App.players.map((p, i) => ({ p, on: local && !st.over && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
-          <p class="status one">${this.statusText()}</p>
+          ${UI.seats(App.players.map((p, i) => ({ p, on: local && !st.over && st.turnIdx === i, val: st.scores[i] + 'đ', sub: `<span class="${st.wrong[i] ? 'miss' : ''} ${st.wrong[i] >= this.MAX_WRONG - 1 ? 'near-loss' : ''}">Sai ${st.wrong[i]}/${this.MAX_WRONG}</span>` })))}
+          <p class="status one ${this.warning() ? `alert ${this.locked() || local ? '' : 'other'}` : ''}" role="status">${this.statusText()}</p>
           <div class="sudoku ${st.ready ? '' : 'wait'}">${cells}</div>
           <div class="digits">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="btn ${this.noteMode ? 'pencil' : ''}" ${off || count(d) === 9 ? 'disabled' : ''} onclick="${M}.press(${d})">${d}</button>`).join('')}</div>
           ${st.over ? '' : `<div class="row"><button class="btn sm grow ${this.noteMode ? 'on' : ''}" aria-pressed="${this.noteMode}" onclick="${M}.toggleNote()">${this.noteMode ? 'Đang ghi nháp' : 'Ghi nháp'}</button>
