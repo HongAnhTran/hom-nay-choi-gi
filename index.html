@@ -768,7 +768,8 @@
         rules: (online, opts) => `<p>Mỗi hàng, cột và khối 3×3 phải có đủ các số từ 1 đến 9.</p>
           <ul><li><b>Điền đúng:</b> 1 đến 5 điểm, ô càng khó suy ra càng nhiều điểm.</li>
           <li><b>Điền sai:</b> trừ đúng số điểm của ô đó${online ? ' và phải chờ 5 giây' : ' và mất lượt'}.</li>
-          ${online && opts && opts.level > 1 ? '<li><b>Ô có vòng tròn</b> là ô bí mật: ai điền thì người kia không thấy số, phải tự suy ra rồi điền để mở (không có điểm).</li>' : ''}</ul>
+          ${!(opts && opts.level > 1) ? '' : online ? '<li><b>Ô có vòng tròn</b> là ô bí mật: ai điền thì người kia không thấy số, phải tự suy ra rồi điền để mở (không có điểm).</li>'
+            : '<li><b>Ô có vòng tròn</b> là ô bí mật: điền xong số bị giấu. Tới lượt mình, chạm vào ô mình đã điền để xem lại. Suy ra được số người kia giấu thì điền vào để mở, không có điểm nhưng vẫn còn lượt.</li>'}</ul>
           <p>${online ? 'Hai người điền cùng lúc, không chờ lượt. Ghi nháp chỉ mình bạn thấy. Cả hai cùng bấm Bí quá thì mở một ô.' : 'Hai người thay nhau, mỗi lượt điền một ô.'}</p>` },
       { id: 'trio', title: 'Bộ ba', kind: 'Nhìn nhanh, tìm ra 3 thẻ thành bộ.', minP: 2, maxP: 2,
         rules: online => {
@@ -3521,7 +3522,7 @@
         st.v[i] = this.sol[i];
         st.by[i] = who;
         st.stuck = [false, false];
-        if (App.mode === 'online' && who < 2 && this.isSecret(i)) st.hid[i] = 1 - who;
+        if (who < 2 && this.isSecret(i)) st.hid[i] = 1 - who;
         st.over = st.by.every(b => b !== null);
         if (st.over) st.hid.fill(null);
         return SudokuGen.UNITS.map((u, k) => k).filter(k => SudokuGen.UNITS[k].includes(i) && SudokuGen.UNITS[k].every(c => st.by[c] !== null));
@@ -3534,6 +3535,12 @@
         });
         this.applySync({ state: this.state, ev });
       },
+      // Những số hiện trên màn hình này. Chung một máy thì số bí mật giấu với cả hai, tới lượt người đã điền chạm vào ô mới hiện
+      shown() {
+        const st = this.state;
+        if (App.mode !== 'local') return this.view(App.players.findIndex(p => p.id === App.myId));
+        return st.v.map((d, i) => st.hid[i] === null || (i === this.sel && st.hid[i] === 1 - st.turnIdx) ? d : 0);
+      },
       isSecret(i) { return this.secrets(this.options.level).includes(i); },
       view(who) { const st = this.state; return st.v.map((d, i) => st.hid[i] !== null && st.hid[i] === who ? 0 : d); },
       open(i, who) { const st = this.state; return st.by[i] === null || (st.hid[i] !== null && st.hid[i] === who); },
@@ -3544,7 +3551,8 @@
         this.ev = ev;
         const meIdx = App.mode === 'local' ? -1 : App.players.findIndex(p => p.id === App.myId);
         if (['ok', 'hint', 'peek'].includes(ev.type)) {
-          const d = this.view(meIdx)[ev.i];
+          if (App.mode === 'local' && this.sel !== null && st.hid[this.sel] !== null) this.sel = null;
+          const d = this.shown()[ev.i];
           if (d) { // số bị che thì giữ nguyên nháp
             delete this.notes[ev.i];
             SudokuGen.PEERS[ev.i].forEach(p => { if (this.notes[p]) this.notes[p] &= ~(1 << d); });
@@ -3614,7 +3622,7 @@
         if (this.locked()) return `<b style="color:var(--red)">Sai rồi, trừ ${this.ev.type === 'bad' ? this.ev.gain + ' điểm' : 'điểm'}.</b> Chờ ${Math.ceil((this.lockEnd - Date.now()) / 1000)} giây`;
         const name = k => UI.isMe(App.players[k]) ? 'Bạn' : escapeHtml(App.players[k].name);
         let s = '';
-        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.${st.hid[ev.i] === null ? '' : UI.isMe(App.players[ev.who]) ? ' Người kia không thấy số này.' : ' Số bị che với bạn.'}`;
+        if (ev && ev.type === 'ok') s = `${name(ev.who)} được <b>${ev.gain} điểm</b>${['', ', ô dễ', '', '', ', ô khó', ', ô rất khó'][ev.gain]}.${st.hid[ev.i] === null ? '' : local ? ' Số đã được giấu.' : UI.isMe(App.players[ev.who]) ? ' Người kia không thấy số này.' : ' Số bị che với bạn.'}`;
         else if (ev && ev.type === 'peek') s = `${name(ev.who)} đã tự suy ra một số bị che.`;
         else if (ev && ev.type === 'bad') s = `${name(ev.who)} điền sai, trừ ${ev.gain} điểm.`;
         else if (ev && ev.type === 'hint') s = 'Đã mở một ô gợi ý, không ai được điểm.';
@@ -3625,11 +3633,11 @@
       render() {
         const st = this.state, M = 'GameEngine.modules.sudoku', G = SudokuGen;
         const local = App.mode === 'local', sel = this.sel;
-        const mePos = local ? -1 : App.players.findIndex(p => p.id === App.myId), v = this.view(mePos);
+        const mePos = local ? -1 : App.players.findIndex(p => p.id === App.myId), v = this.shown();
         const near = sel === null ? [] : G.PEERS[sel], same = sel !== null ? v[sel] : 0;
         const cells = v.map((d, i) => {
           const by = st.by[i], note = this.notes[i], hid = by !== null && !d;
-          const cls = ['su', by === -1 ? 'given' : '', !local && !st.over && this.isSecret(i) ? 'secret' : '', hid ? 'hid' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
+          const cls = ['su', by === -1 ? 'given' : '', !st.over && this.isSecret(i) ? 'secret' : '', hid ? 'hid' : '', sel === i ? 'sel' : same && d === same ? 'same' : near.includes(i) ? 'near' : '',
             this.flash.includes(i) ? 'flash' : '', this.ev && this.ev.i === i && this.ev.type !== 'bad' ? 'last' : ''].join(' ');
           const inner = d ? d : note ? `<small>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i>${note >> k & 1 ? k : ''}</i>`).join('')}</small>` : hid ? '?' : '';
           return `<button class="${cls}" ${by === 0 || by === 1 ? `style="color:${colorOf(App.players[by])}"` : ''} aria-label="Hàng ${G.ROW[i] + 1} cột ${G.COL[i] + 1}, ${d || (hid ? 'bị che' : 'trống')}" onclick="${M}.select(${i})">${inner}</button>`;
