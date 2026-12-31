@@ -800,7 +800,7 @@
       mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
-      sudoku: { key: 'givens', label: 'Độ khó', def: 28, choices: [[28, 'Dễ'], [24, 'Vừa'], [22, 'Khó']] },
+      sudoku: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       trio: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] }
     };
 
@@ -3375,20 +3375,51 @@
         return new Set(PEERS[i].map(p => v[p]).filter(Boolean)).size === 8 ? 4 : 5; // gộp hàng, cột, khối loại trừ 8 số kia; hoặc phải kết hợp nhiều bước
       }
 
-      return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt, worth };
+      // Chơi thử để đo độ khó thật: easy là số ô điền được bằng cách cơ bản trước lần bí đầu tiên,
+      // hard là số lần trung bình phải kết hợp nhiều bước mới đi tiếp được
+      function trial(given, sol, maxEasy = 81) {
+        const RUNS = 8;
+        let easy = 0, hard = 0;
+        for (let run = 0; run < RUNS; run++) {
+          const v = given.slice(), order = seededShuffle([...v.keys()].filter(i => !v[i]), Math.random);
+          let filled = 0, stuck = 0;
+          for (;;) {
+            for (let moved = true; moved;) {
+              moved = false;
+              for (const i of order) if (!v[i] && worth(v, i, sol[i]) < 5) { v[i] = sol[i]; filled++; moved = true; }
+            }
+            if (!run && !stuck) { easy = filled; if (easy > maxEasy) return { easy, hard: 0 }; }
+            const at = order.find(i => !v[i]);
+            if (at === undefined) break;
+            v[at] = sol[at];
+            filled++;
+            stuck++;
+          }
+          hard += stuck / RUNS;
+        }
+        return { easy, hard };
+      }
+
+      return { UNITS, PEERS, ROW, COL, BOX, solve, logical, attempt, worth, trial };
     })();
 
     GameEngine.modules.sudoku = {
+      // Số ô cho sẵn không nói lên hết độ khó, nên mức Khó phải bí sớm và có nhiều bước khó khi chơi thử
+      LEVELS: {
+        1: { givens: 28, logic: 1, fits: () => true },
+        2: { givens: 24, logic: 2, maxEasy: 81, fits: t => t.hard <= 2 },
+        3: { givens: 24, logic: 2, maxEasy: 15, fits: t => t.hard >= 3 }
+      },
       LOCK_MS: 5000,
       timer: null,
       keyFn: null,
 
-      prepareHostInitData(seed, customInit = {}) { return { givens: customInit.givens || 28 }; },
+      prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
 
       init(stage, seed, initData) {
-        const givens = [28, 24, 22].includes(initData.givens) ? initData.givens : 28;
+        const level = this.LEVELS[initData.level] ? initData.level : 1;
         this.cleanup();
-        this.options = { givens };
+        this.options = { level };
         this.sel = null;
         this.noteMode = false;
         this.notes = {};          // nháp chỉ nằm trên máy này
@@ -3400,7 +3431,7 @@
         this.keyFn = e => this.onKey(e);
         document.addEventListener('keydown', this.keyFn);
         this.render();
-        if (App.isHost) this.timer = setTimeout(() => this.generate(givens, performance.now(), null), 30);
+        if (App.isHost) this.timer = setTimeout(() => this.generate(this.LEVELS[level], performance.now(), null), 30);
       },
 
       cleanup() {
@@ -3410,15 +3441,17 @@
         this.keyFn = null;
       },
 
-      // Tạo bảng ngẫu nhiên theo từng nhịp ngắn để màn hình không đứng; tối đa 6 giây thì lấy bảng tốt nhất đã có
+      // Tạo bảng ngẫu nhiên theo từng nhịp ngắn để màn hình không đứng; tối đa 4 giây thì lấy bảng tốt nhất đã có
       generate(want, t0, best) {
         const slice = performance.now();
         do {
-          const r = SudokuGen.attempt(want, want === 28 ? 1 : 2);
-          if (r.ok) return this.begin(r);
-          if ((!best || r.n < best.n) && SudokuGen.logical(r.given)) best = r;
+          const r = SudokuGen.attempt(want.givens, want.logic);
+          if (!r.ok) continue;
+          const t = want.logic === 1 ? null : SudokuGen.trial(r.given, r.sol, want.maxEasy);
+          if (want.fits(t)) return this.begin(r);
+          if (!best || t.hard > best.hard) best = { ...r, hard: t.hard };
         } while (performance.now() - slice < 40);
-        if (performance.now() - t0 > 6000 && best) return this.begin(best);
+        if (performance.now() - t0 > 4000 && best) return this.begin(best);
         this.timer = setTimeout(() => this.generate(want, t0, best), 0);
       },
 
