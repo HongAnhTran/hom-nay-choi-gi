@@ -782,7 +782,7 @@
           <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để suy ra chỗ có mìn.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => opts && opts.level > 1
-          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt ${opts.level === 3 ? 90 : 60} giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.${opts.level === 3 ? ' <b>Siêu khó:</b> cùng luật với mức Khó, nhưng bàn hóc nhất, thường phải ghép hai số mới suy ra được.' : ''}</p>
+          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt ${opts.level === 3 ? 90 : 60} giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.${opts.level === 3 ? ' <b>Khó:</b> cùng luật với mức Vừa, nhưng bàn hóc nhất, thường phải ghép hai số mới suy ra được.' : ''}</p>
           <div class="warn"><h3>Làm sai đủ 3 lần là thua luôn</h3><ul><li>Mỗi lần sai trừ 2 điểm và hết lượt.</li><li>Đừng đoán bậy: lúc nào trên bàn cũng có ít nhất một ô suy ra được.</li></ul></div>
           <div class="clue">${mineClue()}<p>Con số là số mìn ở 8 ô xung quanh. Quanh số <b>2</b> này chỉ còn 2 ô chưa mở, nên cả 2 đều có mìn.</p></div>
           <p><b>Số ở cuối hàng:</b> 3 hàng có ghi sẵn số mìn còn lại của cả hàng đó, tự giảm khi có quả lộ ra.</p>
@@ -837,7 +837,7 @@
     const GAME_OPTIONS = {
       caro: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
-      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó'], [3, 'Siêu khó']] },
+      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       sudoku: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
@@ -2978,11 +2978,11 @@
     };
 
     /* ==========================================================================
-     * DÒ MÌN: DỄ thì né mìn, KHÓ và SIÊU KHÓ thì săn mìn
+     * DÒ MÌN: DỄ thì né mìn, VỪA và KHÓ thì săn mìn
      * ========================================================================== */
     GameEngine.modules.mines = {
-      // Dễ: mở ô an toàn lấy điểm. Khó, Siêu khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
-      // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán. Siêu khó (pick) chọn bàn hóc nhất trong số bàn tạo thử
+      // Dễ: mở ô an toàn lấy điểm. Vừa, Khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
+      // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán. Khó (pick) chọn bàn hóc nhất trong số bàn tạo thử
       LEVELS: {
         1: { size: 9, mines: 15 },
         2: { size: 9, mines: 19, hunt: true, ms: 60000 }, // ms: thời gian cho cả lượt, dù tìm được nhiều quả
@@ -3144,7 +3144,7 @@
 
       // Những ô suy ra được chắc chắn từ các số đang thấy và số mìn còn lại. how:
       // 'single' chỉ nhìn từng số, 'full' ghép thêm hai số có chung ô,
-      // 'start' để tạo bàn mức Khó: chỉ ghép số kiểu dễ và chưa tính số ở đầu hàng, cho bàn vừa sức
+      // 'start' để tạo bàn mức Vừa: chỉ ghép số kiểu dễ và chưa tính số ở đầu hàng, cho bàn vừa sức
       deduce(how = 'full') {
         const st = this.state, mines = new Set(), safe = new Set(), clues = [], shut = [];
         let left = st.mines;
