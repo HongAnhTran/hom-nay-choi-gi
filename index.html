@@ -335,6 +335,10 @@
     .clue { display: flex; align-items: center; gap: 14px; }
     .hunt { text-align: center; font-size: 15px; display: grid; gap: 2px; } .hunt p { margin: 0; color: var(--ink-2); }
     .hunt .goal { font-size: 19px; font-weight: 600; color: var(--ink); } .hunt .goal b { color: var(--main); } .hunt .goal.safe b { color: var(--green); }
+    .withrows { display: grid; grid-template-columns: 1fr 26px; gap: 5px; margin: 0 -8px; } .withrows .mines { margin: 0; }
+    .rows { display: grid; grid-template-rows: repeat(9, 1fr); gap: 2px; padding: 2px 0; }
+    .rows button { background: var(--ink); color: #fff; border-radius: 6px; font-size: 16px; font-weight: 700; padding: 0; min-width: 0; }
+    .hunt .top.bad p { color: var(--red); }
     .mines.safe { background: var(--green); border-color: var(--green); }
     .seg.modes { flex: 1; min-width: 0; } .btn.pass { padding: 0 9px; white-space: nowrap; }
     .hunt .top { display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; font-size: 14px; } .hunt .top p { grid-column: 2; }
@@ -778,13 +782,14 @@
           <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để suy ra chỗ có mìn.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => opts && opts.level > 1
-          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt 60 giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.</p>
+          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt ${opts.level === 3 ? 90 : 60} giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.${opts.level === 3 ? ' <b>Siêu khó:</b> cùng luật với mức Khó, nhưng bàn hóc nhất, thường phải ghép hai số mới suy ra được.' : ''}</p>
+          <div class="warn"><h3>Làm sai đủ 3 lần là thua luôn</h3><ul><li>Mỗi lần sai trừ 2 điểm và hết lượt.</li><li>Đừng đoán bậy: lúc nào trên bàn cũng có ít nhất một ô suy ra được.</li></ul></div>
           <div class="clue">${mineClue()}<p>Con số là số mìn ở 8 ô xung quanh. Quanh số <b>2</b> này chỉ còn 2 ô chưa mở, nên cả 2 đều có mìn.</p></div>
+          <p><b>Số ở cuối hàng:</b> 3 hàng có ghi sẵn số mìn còn lại của cả hàng đó, tự giảm khi có quả lộ ra.</p>
           <div><h3>Tới lượt mình</h3>
           <ul><li><b>Tìm mìn:</b> chạm vào ô chắc có mìn. Đúng thì được 1 điểm và đi tiếp, tìm được bao nhiêu cũng được.</li>
           <li><b>Mở an toàn:</b> khi bí, mở ô chắc không có mìn để lấy thêm số. Không có điểm nhưng vẫn đi tiếp. Mỗi lượt tối đa 2 lần, không bắt buộc.</li>
           <li><b>Xong lượt:</b> khi không còn gì chắc chắn. Hết giờ cũng tự xong lượt, không mất điểm. Cả hai liền nhau cùng bỏ lượt thì app mở giúp một ô, không ai được điểm.</li></ul></div>
-          <div class="warn"><h3>Làm sai thì trừ 1 điểm và hết lượt</h3><p>Không cần đoán mò: lúc nào trên bàn cũng có ít nhất một ô suy ra được.</p></div>
           <div><h3>Bí thì so hai số cạnh nhau</h3>
           <div class="clue">${pairClue()}<p>Số <b>1</b>: A và B có đúng 1 quả. Số <b>2</b>: A, B, C có 2 quả. Vậy quả còn lại chắc chắn ở <b>C</b>.</p></div></div>`
           : `<p><b>Né mìn.</b> Thay nhau mở từng ô, con số cho biết có bao nhiêu quả mìn ở 8 ô xung quanh. Bàn có 15 quả.</p>
@@ -832,7 +837,7 @@
     const GAME_OPTIONS = {
       caro: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
       find100: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
-      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó']] },
+      mines: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Khó'], [3, 'Siêu khó']] },
       memory: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       mastermind: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
       sudoku: { key: 'level', label: 'Độ khó', def: 1, choices: [[1, 'Dễ'], [2, 'Vừa'], [3, 'Khó']] },
@@ -2973,13 +2978,20 @@
     };
 
     /* ==========================================================================
-     * DÒ MÌN: DỄ thì né mìn, KHÓ thì săn mìn
+     * DÒ MÌN: DỄ thì né mìn, KHÓ và SIÊU KHÓ thì săn mìn
      * ========================================================================== */
     GameEngine.modules.mines = {
-      // Dễ: mở ô an toàn lấy điểm. Khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
-      // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán.
-      LEVELS: { 1: { size: 9, mines: 15 }, 2: { size: 9, mines: 19, hunt: true } },
-      TURN_MS: 60000,  // thời gian mỗi lượt săn mìn, tính cho cả lượt dù tìm được nhiều quả
+      // Dễ: mở ô an toàn lấy điểm. Khó, Siêu khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
+      // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán. Siêu khó (pick) chọn bàn hóc nhất trong số bàn tạo thử
+      LEVELS: {
+        1: { size: 9, mines: 15 },
+        2: { size: 9, mines: 19, hunt: true, ms: 60000 }, // ms: thời gian cho cả lượt, dù tìm được nhiều quả
+        3: { size: 9, mines: 19, hunt: true, ms: 90000, pick: 40 }
+      },
+      PICK_MS: 2000,   // tạo thử tối đa bấy lâu rồi lấy bàn hóc nhất đã có
+      ROWS: [1, 4, 7], // những hàng ghi sẵn số mìn còn lại (đếm từ 0)
+      MAX_WRONG: 3,    // săn mìn mà làm sai đủ số lần này thì thua luôn
+      FINE: 2,         // điểm trừ mỗi lần làm sai
       PROBES: 2,       // số lần mở ô an toàn trong mỗi lượt săn mìn
       lastFirst: null, // màu của người đi trước ván gần nhất, để ván sau đổi lại
       options: { level: 1 },
@@ -2992,17 +3004,20 @@
 
       init(stage, seed, initData = {}) {
         this.cleanup();
-        const level = this.LEVELS[initData.level] ? initData.level : 1, { size, mines, hunt } = this.LEVELS[level];
+        const level = this.LEVELS[initData.level] ? initData.level : 1, { size, mines, hunt, pick } = this.LEVELS[level];
         this.options = { level };
         this.mode = hunt ? 'mine' : 'open'; // chạm vào ô thì làm gì: 'open' | 'mine' | 'safe'
         this.lastFirst = initData.first;
         const rng = mulberry32(seed), total = size * size;
         this.state = {
           size, mines, hunt: !!hunt,
+          ready: !pick,                   // đang chọn bàn thì chưa chơi được
           counts: [],                     // -1 là mìn, 0..8 là số mìn xung quanh
           revealed: [],
           explodedBy: {},                 // { ô có mìn đã mở: thứ tự người mở }
           scores: [0, 0],
+          wrong: [0, 0],                  // số lần làm sai khi săn mìn
+          loser: null,
           turnIdx: Math.max(0, App.players.findIndex(p => p.colorIdx === initData.first)),
           acted: false,                   // người đang đi đã làm được gì trong lượt này chưa
           idle: 0,                        // số lượt liền nhau bị bỏ trống
@@ -3011,14 +3026,64 @@
           last: null,                     // { i, who, kind, n }
           gameOver: false
         };
-        do this.deal(rng); while (hunt && !this.openStart(rng));
         this.endAt = 0;
+        if (pick) { // chỉ chủ phòng chọn bàn rồi gửi sang, vì hai máy nhanh chậm khác nhau
+          this.render();
+          if (App.mode === 'local' || App.isHost) this.timer = setTimeout(() => this.search(performance.now(), 0, null), 30);
+          return;
+        }
+        do this.deal(rng); while (hunt && !this.openStart(rng));
         if (hunt) {
-          this.endAt = Date.now() + this.TURN_MS;
+          this.endAt = Date.now() + this.turnMs();
           this.arm();
           GameEngine.modules.memory.runClock.call(this);
         }
         this.render();
+      },
+
+      turnMs() { return this.LEVELS[this.options.level].ms; },
+
+      // Tạo thử từng bàn, xen kẽ cho màn hình kịp vẽ, rồi giữ bàn phải ghép số nhiều nhất
+      search(t0, tried, best) {
+        const st = this.state, want = this.LEVELS[this.options.level].pick, slice = performance.now();
+        while (tried < want && performance.now() - slice < 40) {
+          this.deal(Math.random);
+          if (!this.openStart(Math.random, 'full')) continue;
+          tried++;
+          const score = this.hardness();
+          if (!best || score > best.score) best = { score, counts: st.counts, revealed: st.revealed, safeRemaining: st.safeRemaining };
+        }
+        if (tried < want && !(best && performance.now() - t0 > this.PICK_MS)) {
+          this.timer = setTimeout(() => this.search(t0, tried, best), 0);
+          return;
+        }
+        Object.assign(st, { counts: best.counts, revealed: best.revealed, safeRemaining: best.safeRemaining, ready: true });
+        this.endAt = Date.now() + this.turnMs();
+        this.arm();
+        this.send(null, 'turn');
+      },
+
+      // Chơi thử vài lượt, đếm những lúc nhìn từng số không ra gì. Mỗi phần tư ván chỉ tính tối đa 5 lần để khó đều tới cuối
+      hardness() {
+        const st = this.state, start = st.revealed, shut = list => list.filter(on => !on).length, all = shut(start);
+        let score = 0;
+        for (let run = 0; run < 3; run++) {
+          const parts = [0, 0, 0, 0];
+          st.revealed = start.slice();
+          while (st.counts.some((v, i) => v < 0 && !st.revealed[i])) {
+            let found = this.deduce('single');
+            if (!found.mines.size && !found.safe.size) {
+              parts[Math.min(3, Math.floor(4 * (all - shut(st.revealed)) / all))]++;
+              found = this.deduce();
+            }
+            const cells = [...found.mines, ...found.safe], i = cells[Math.floor(Math.random() * cells.length)];
+            if (i === undefined) break;
+            if (st.counts[i] < 0) st.revealed[i] = true; else this.flood(i);
+          }
+          score += parts.reduce((sum, n) => sum + Math.min(n, 5), 0);
+        }
+        st.revealed = start;
+        return score;
       },
 
       around(i) {
@@ -3038,16 +3103,16 @@
 
       // Mở sẵn một vùng để có manh mối, rồi thử giải bằng suy luận. Bí ở đâu thì mở sẵn thêm một ô ở đó,
       // tới khi giải được hết mà không phải đoán. Không để lộ sẵn quá 2 quả, cho công bằng với người đi sau
-      openStart(rng) {
+      openStart(rng, how = 'start') {
         const st = this.state, zeros = st.counts.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
         if (!zeros.length) return false;
         const first = this.flood(zeros[Math.floor(rng() * zeros.length)]);
-        if (first < 6 || first > 25 || this.deduce(false).mines.size) return false;
+        if (first < 6 || first > 25 || this.deduce(how).mines.size) return false;
         const start = st.revealed.slice();
         for (let extra = 0; extra <= 12; extra++) {
           st.revealed = start.slice();
           for (;;) {
-            const { mines, safe } = this.deduce(false);
+            const { mines, safe } = this.deduce(how);
             if (!mines.size && !safe.size) break;
             mines.forEach(i => { st.revealed[i] = true; });
             safe.forEach(i => this.flood(i));
@@ -3056,7 +3121,7 @@
           st.revealed = start.slice();
           if (solved) {
             st.safeRemaining = st.counts.filter((v, i) => v >= 0 && !start[i]).length;
-            return this.deduce(false).mines.size <= 2;
+            return this.deduce(how).mines.size <= 2;
           }
           let at = -1, best = -1;
           st.counts.forEach((v, i) => {
@@ -3071,30 +3136,49 @@
         return false;
       },
 
-      // Những ô suy ra được chắc chắn từ các số đang thấy: xét từng số, so hai số cạnh nhau, và số mìn còn lại.
-      // nested: tính cả khi các ô của số này nằm gọn trong số kia. Lúc tạo bàn thì bỏ qua kiểu này để bàn vừa sức hơn
-      deduce(nested = true) {
+      // Số mìn chưa tìm ra trong một hàng
+      rowLeft(r) {
+        const st = this.state;
+        return st.counts.slice(r * st.size, (r + 1) * st.size).filter((v, x) => v < 0 && !st.revealed[r * st.size + x]).length;
+      },
+
+      // Những ô suy ra được chắc chắn từ các số đang thấy và số mìn còn lại. how:
+      // 'single' chỉ nhìn từng số, 'full' ghép thêm hai số có chung ô,
+      // 'start' để tạo bàn mức Khó: chỉ ghép số kiểu dễ và chưa tính số ở đầu hàng, cho bàn vừa sức
+      deduce(how = 'full') {
         const st = this.state, mines = new Set(), safe = new Set(), clues = [], shut = [];
         let left = st.mines;
+        const add = (open, n) => { if (open.length) clues.push([open, n, new Set(open)]); };
         st.counts.forEach((v, i) => {
           if (!st.revealed[i]) { shut.push(i); return; }
           if (v < 0) { left--; return; }
           if (!v) return;
-          const cells = this.around(i), open = cells.filter(k => !st.revealed[k]);
-          if (open.length) clues.push([open, v - cells.filter(k => st.revealed[k] && st.counts[k] < 0).length, new Set(open)]);
+          const cells = this.around(i);
+          add(cells.filter(k => !st.revealed[k]), v - cells.filter(k => st.revealed[k] && st.counts[k] < 0).length);
         });
-        if (shut.length === left) shut.forEach(i => mines.add(i));
-        if (!left) shut.forEach(i => safe.add(i));
-        clues.forEach(a => {
-          if (!a[1]) a[0].forEach(i => safe.add(i));
-          if (a[1] === a[0].length) a[0].forEach(i => mines.add(i));
-          clues.forEach(b => {
-            const own = a[0].filter(i => !b[2].has(i));
-            if (a === b || (!own.length && !nested) || own.length === a[0].length || a[1] - b[1] !== own.length) return;
+        if (how !== 'start') this.ROWS.forEach(r => add(shut.filter(i => Math.floor(i / st.size) === r), this.rowLeft(r)));
+        // Nhóm ô này có từ lo tới hi quả: không có quả nào, hoặc ô nào cũng có
+        const mark = (cells, lo, hi) => {
+          if (hi === 0) cells.forEach(i => safe.add(i));
+          if (lo === cells.length) cells.forEach(i => mines.add(i));
+        };
+        mark(shut, left, left);
+        clues.forEach(a => mark(a[0], a[1], a[1]));
+        if (how === 'single') return { mines, safe };
+        clues.forEach(a => clues.forEach(b => {
+          const own = a[0].filter(i => !b[2].has(i)), both = a[0].length - own.length;
+          if (a === b || !both) return;
+          if (how === 'start') {
+            if (!own.length || a[1] - b[1] !== own.length) return;
             own.forEach(i => mines.add(i));
             b[0].forEach(i => { if (!a[2].has(i)) safe.add(i); });
-          });
-        });
+            return;
+          }
+          // Phần chung có ít nhất lo, nhiều nhất hi quả thì suy ra phần riêng
+          const lo = Math.max(0, a[1] - own.length, b[1] - (b[0].length - both)), hi = Math.min(both, a[1], b[1]);
+          mark(own, a[1] - hi, a[1] - lo);
+          mark(a[0].filter(i => b[2].has(i)), lo, hi);
+        }));
         return { mines, safe };
       },
 
@@ -3112,15 +3196,21 @@
         return opened;
       },
 
+      warnText(who) {
+        const n = this.state.wrong[who];
+        return `trừ ${this.FINE} điểm. <b>Sai lần ${n}, ${n === this.MAX_WRONG - 1 ? `sai lần ${this.MAX_WRONG} là thua luôn!` : `đủ ${this.MAX_WRONG} lần là thua.`}</b>`;
+      },
+
       // Câu báo chuyện vừa xảy ra, xưng "Bạn" trên máy của người đó
       lastText() {
-        const l = this.state.last;
+        const l = this.state.last, loser = this.state.loser;
+        if (loser !== null) return `<b>${escapeHtml(App.players[loser].name)} thua vì làm sai đủ ${this.MAX_WRONG} lần.</b>`;
         if (!l) return this.state.hunt ? 'Vài ô đã mở sẵn để lấy manh mối.' : '';
         const p = App.players[l.who], name = App.mode === 'online' && p.id === App.myId ? 'Bạn' : escapeHtml(p.name);
         if (l.kind === 'hit') return this.state.gameOver ? 'Đã hết mìn trên bàn.' : `${name} tìm trúng mìn, đi tiếp.`;
-        if (l.kind === 'miss') return `${name} tìm trượt, trừ 1 điểm.`;
+        if (l.kind === 'miss') return `${name} tìm trượt, ${this.warnText(l.who)}`;
         if (l.kind === 'probe') return `${name} mở an toàn ${l.n > 1 ? `được ${l.n} ô` : `ra số ${this.state.counts[l.i]}`}, đi tiếp.`;
-        if (l.kind === 'blown') return `${name} mở trúng mìn, trừ 1 điểm.`;
+        if (l.kind === 'blown') return `${name} mở trúng mìn, ${this.warnText(l.who)}`;
         if (l.kind === 'hint') return l.i < 0 ? 'Các ô còn lại đều là mìn.' : 'Cả hai cùng bí, mở giúp một ô.';
         if (l.kind === 'timeout') return `${name} hết giờ, không mất điểm.`;
         if (l.kind === 'pass') return `${name} đã xong lượt.`;
@@ -3131,6 +3221,7 @@
       render() {
         const st = this.state, M = 'GameEngine.modules.mines', hunt = st.hunt;
         const COLORS = ['', '#3a66b5', '#1d7d54', '#d02f69', '#6b3f98', '#8a4b00', '#0f6b78', '#46192d', '#46192d'];
+        if (!st.ready) return UI.stage(`${UI.seats(App.players.map(p => ({ p, val: '0đ' })))}<p class="status">Đang chọn bàn hóc nhất...</p>`);
         const turnP = App.players[st.turnIdx];
         const mine = !st.gameOver && (App.mode === 'local' || turnP.id === App.myId);
         const safeMode = mine && this.mode === 'safe';
@@ -3148,15 +3239,16 @@
         }).join('');
         const left = st.counts.filter((v, i) => v < 0 && !st.revealed[i]).length;
         const status = !hunt ? `<p class="status">${this.lastText()} ${st.gameOver ? '' : UI.turnText(turnP, ' mở')}</p>`
-          : `<div class="hunt"><div class="top"><p>${this.lastText()}</p><b id="mem-clock" aria-hidden="true"></b></div>${st.gameOver ? '' : `<p class="goal ${safeMode ? 'safe' : ''}">${mine
+          : `<div class="hunt"><div class="top ${st.loser !== null || (st.last && ['miss', 'blown'].includes(st.last.kind)) ? 'bad' : ''}"><p>${this.lastText()}</p><b id="mem-clock" aria-hidden="true"></b></div>${st.gameOver ? '' : `<p class="goal ${safeMode ? 'safe' : ''}">${mine
             ? `${App.mode === 'local' ? escapeHtml(turnP.name) + ' chạm' : 'Chạm'} vào ô <b>${safeMode ? 'an toàn' : 'có mìn'}</b>` : `${escapeHtml(turnP.name)} đang tìm mìn`} <small>còn ${left} quả</small></p>`}</div>`;
         const pick = (id, text, off) => `<button class="${this.mode === id ? 'on' : ''} ${id}" aria-pressed="${this.mode === id}" ${off ? 'disabled' : ''} onclick="${M}.setMode('${id}')">${text}</button>`;
         const tools = !hunt ? `<p class="hintline">Còn ${st.safeRemaining} ô an toàn</p>`
           : `<div class="row"><div class="seg modes">${pick('mine', 'Tìm mìn')}${pick('safe', `Mở an toàn (${mine ? st.probes : this.PROBES})`, !mine || !st.probes)}</div><button class="btn sm pass" ${mine ? '' : 'disabled'} onclick="${M}.pass()">Xong lượt</button></div>`;
         UI.stage(`
-          ${UI.seats(App.players.map((p, i) => ({ p, on: !st.gameOver && st.turnIdx === i, val: st.scores[i] + 'đ' })))}
+          ${UI.seats(App.players.map((p, i) => ({ p, on: !st.gameOver && st.turnIdx === i, val: st.scores[i] + 'đ', sub: hunt ? `<span class="${st.wrong[i] ? 'miss' : ''} ${st.wrong[i] >= this.MAX_WRONG - 1 ? 'near-loss' : ''}">Sai ${st.wrong[i]}/${this.MAX_WRONG}</span>` : '' })))}
           ${status}
-          <div class="mines ${safeMode ? 'safe' : ''}" style="--n:${st.size}">${cells}</div>
+          ${hunt ? '<div class="withrows">' : ''}<div class="mines ${safeMode ? 'safe' : ''}" style="--n:${st.size}">${cells}</div>${hunt ? `<div class="rows">${Array.from({ length: st.size }, (_, y) =>
+            this.ROWS.includes(y) ? `<button aria-label="Hàng ${y + 1} còn ${this.rowLeft(y)} quả mìn" onclick="showToast('Hàng này còn ${this.rowLeft(y)} quả mìn.')">${this.rowLeft(y)}</button>` : '<i></i>').join('')}</div></div>` : ''}
           ${st.gameOver ? '' : tools}`);
         if ($('mem-clock')) this.paintClock($('mem-clock'));
         UI.noteTurn(mine);
@@ -3179,7 +3271,7 @@
 
       onHostAction(actorId, msg) {
         const st = this.state, who = st.turnIdx, i = msg.idx;
-        if (st.gameOver || !['OPEN', 'PROBE', 'PASS'].includes(msg.type) || App.players[who].id !== actorId) return;
+        if (!st.ready || st.gameOver || !['OPEN', 'PROBE', 'PASS'].includes(msg.type) || App.players[who].id !== actorId) return;
         if (msg.type !== 'OPEN' && !st.hunt) return;
         if (msg.type === 'PASS') return this.leaveTurn('pass');
         if (!Number.isInteger(i) || i < 0 || i >= st.counts.length || st.revealed[i]) return;
@@ -3203,9 +3295,13 @@
         }
         const right = probe !== isMine;
         if (right && probe) st.probes--;
-        else st.scores[who] += right ? 1 : -1;
-        if (!right) this.endTurn();
-        st.gameOver = st.counts.every((v, k) => v >= 0 || st.revealed[k]);
+        else if (right) st.scores[who]++;
+        else {
+          st.scores[who] -= this.FINE;
+          if (++st.wrong[who] >= this.MAX_WRONG) st.loser = who;
+          this.endTurn();
+        }
+        st.gameOver = st.loser !== null || st.counts.every((v, k) => v >= 0 || st.revealed[k]);
         this.send({ i, who, n, kind: probe ? (right ? 'probe' : 'blown') : right ? 'hit' : 'miss' }, right ? (probe ? 'tap' : 'score') : isMine ? 'boom' : 'error');
       },
 
@@ -3237,7 +3333,7 @@
       },
 
       // Chỉ chủ phòng giữ đồng hồ thật, máy kia chỉ hiện số giây
-      arm(ms = this.TURN_MS + 500) {
+      arm(ms = this.turnMs() + 500) {
         clearTimeout(this.timer);
         if (App.mode === 'online' && !App.isHost) return;
         this.timer = setTimeout(() => {
@@ -3248,7 +3344,7 @@
       paintClock(el) { GameEngine.modules.mastermind.paintClock.call(this, el); },
 
       endTurn() {
-        this.endAt = Date.now() + this.TURN_MS;
+        this.endAt = Date.now() + this.turnMs();
         this.arm();
         this.state.turnIdx = 1 - this.state.turnIdx;
         this.state.probes = this.PROBES;
@@ -3271,12 +3367,13 @@
         this.endAt = data.left ? Date.now() + data.left : 0;
         GameEngine.modules.memory.runClock.call(this);
         // Hết quyền mở hoặc đổi lượt thì quay về tìm mìn, khỏi chạm nhầm kiểu
-        if (this.mode === 'safe' && (!st.probes || st.last.kind !== 'probe')) this.mode = 'mine';
+        if (this.mode === 'safe' && (!st.probes || !st.last || st.last.kind !== 'probe')) this.mode = 'mine';
         this.render();
         if (!st.gameOver) return;
         const [s0, s1] = st.scores, [p0, p1] = App.players, unit = ' điểm';
-        const w = s0 === s1 ? null : s0 > s1 ? p0 : p1;
-        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + unit], [p1, s1 + unit]]), w ? [w.id] : []);
+        const w = st.loser !== null ? App.players[1 - st.loser] : s0 === s1 ? null : s0 > s1 ? p0 : p1;
+        const why = st.loser !== null ? `<p><b>${escapeHtml(App.players[st.loser].name)}</b> thua vì làm sai đủ ${this.MAX_WRONG} lần.</p>` : '';
+        GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', why + UI.rank([[p0, s0 + unit], [p1, s1 + unit]]), w ? [w.id] : []);
       },
 
       cleanup() { clearTimeout(this.timer); clearInterval(this.clock); }
