@@ -336,7 +336,9 @@
     .hunt { text-align: center; font-size: 15px; display: grid; gap: 2px; } .hunt p { margin: 0; color: var(--ink-2); }
     .hunt .goal { font-size: 19px; font-weight: 600; color: var(--ink); } .hunt .goal b { color: var(--main); } .hunt .goal.safe b { color: var(--green); }
     .mines.safe { background: var(--green); border-color: var(--green); }
-    .seg.modes { flex: 1; min-width: 0; } .btn.pass { padding: 0 9px; white-space: nowrap; } .hunt .goal small { font-size: 14px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+    .seg.modes { flex: 1; min-width: 0; } .btn.pass { padding: 0 9px; white-space: nowrap; }
+    .hunt .top { display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; font-size: 14px; } .hunt .top p { grid-column: 2; }
+    .hunt .goal small { font-size: 14px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
     .seg.modes button { flex: 1 1 auto; padding: 0 4px; font-size: 13.5px; background: #fff; white-space: nowrap; } .seg.modes button.on { background: var(--main); } .seg.modes .safe.on { background: var(--green); } .seg.modes button:disabled { opacity: .45; }
     @media (max-width: 350px) { .seg.modes button { font-size: 12px; padding: 0 3px; } .btn.pass { font-size: 13px; padding: 0 6px; } }
     .warn p { margin: 0; }
@@ -776,12 +778,12 @@
           <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để suy ra chỗ có mìn.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => opts && opts.level > 1
-          ? `<p>Thay lượt nhau <b>săn 25 quả mìn</b>. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.</p>
+          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt 60 giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.</p>
           <div class="clue">${mineClue()}<p>Con số là số mìn ở 8 ô xung quanh. Quanh số <b>2</b> này chỉ còn 2 ô chưa mở, nên cả 2 đều có mìn.</p></div>
           <div><h3>Tới lượt mình</h3>
           <ul><li><b>Tìm mìn:</b> chạm vào ô chắc có mìn. Đúng thì được 1 điểm và đi tiếp, tìm được bao nhiêu cũng được.</li>
           <li><b>Mở an toàn:</b> khi bí, mở ô chắc không có mìn để lấy thêm số. Không có điểm nhưng vẫn đi tiếp. Mỗi lượt tối đa 2 lần, không bắt buộc.</li>
-          <li><b>Xong lượt:</b> khi không còn gì chắc chắn. Cả hai liền nhau cùng bỏ lượt thì app mở giúp một ô, không ai được điểm.</li></ul></div>
+          <li><b>Xong lượt:</b> khi không còn gì chắc chắn. Hết giờ cũng tự xong lượt, không mất điểm. Cả hai liền nhau cùng bỏ lượt thì app mở giúp một ô, không ai được điểm.</li></ul></div>
           <div class="warn"><h3>Làm sai thì trừ 1 điểm và hết lượt</h3><p>Không cần đoán mò: lúc nào trên bàn cũng có ít nhất một ô suy ra được.</p></div>
           <div><h3>Bí thì so hai số cạnh nhau</h3>
           <div class="clue">${pairClue()}<p>Số <b>1</b>: A và B có đúng 1 quả. Số <b>2</b>: A, B, C có 2 quả. Vậy quả còn lại chắc chắn ở <b>C</b>.</p></div></div>`
@@ -2976,7 +2978,8 @@
     GameEngine.modules.mines = {
       // Dễ: mở ô an toàn lấy điểm. Khó (hunt): thi nhau tìm cho hết mìn, mỗi lượt được mở vài ô an toàn để lấy thêm số.
       // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán.
-      LEVELS: { 1: { size: 9, mines: 15 }, 2: { size: 10, mines: 25, hunt: true } },
+      LEVELS: { 1: { size: 9, mines: 15 }, 2: { size: 9, mines: 19, hunt: true } },
+      TURN_MS: 60000,  // thời gian mỗi lượt săn mìn, tính cho cả lượt dù tìm được nhiều quả
       PROBES: 2,       // số lần mở ô an toàn trong mỗi lượt săn mìn
       lastFirst: null, // màu của người đi trước ván gần nhất, để ván sau đổi lại
       options: { level: 1 },
@@ -2988,6 +2991,7 @@
       },
 
       init(stage, seed, initData = {}) {
+        this.cleanup();
         const level = this.LEVELS[initData.level] ? initData.level : 1, { size, mines, hunt } = this.LEVELS[level];
         this.options = { level };
         this.mode = hunt ? 'mine' : 'open'; // chạm vào ô thì làm gì: 'open' | 'mine' | 'safe'
@@ -3008,6 +3012,12 @@
           gameOver: false
         };
         do this.deal(rng); while (hunt && !this.openStart(rng));
+        this.endAt = 0;
+        if (hunt) {
+          this.endAt = Date.now() + this.TURN_MS;
+          this.arm();
+          GameEngine.modules.memory.runClock.call(this);
+        }
         this.render();
       },
 
@@ -3107,11 +3117,12 @@
         const l = this.state.last;
         if (!l) return this.state.hunt ? 'Vài ô đã mở sẵn để lấy manh mối.' : '';
         const p = App.players[l.who], name = App.mode === 'online' && p.id === App.myId ? 'Bạn' : escapeHtml(p.name);
-        if (l.kind === 'hit') return this.state.gameOver ? 'Đã hết mìn trên bàn.' : `${name} tìm trúng mìn, được đi tiếp.`;
+        if (l.kind === 'hit') return this.state.gameOver ? 'Đã hết mìn trên bàn.' : `${name} tìm trúng mìn, đi tiếp.`;
         if (l.kind === 'miss') return `${name} tìm trượt, trừ 1 điểm.`;
-        if (l.kind === 'probe') return `${name} mở an toàn ${l.n > 1 ? `được ${l.n} ô` : `ra số ${this.state.counts[l.i]}`}, được đi tiếp.`;
+        if (l.kind === 'probe') return `${name} mở an toàn ${l.n > 1 ? `được ${l.n} ô` : `ra số ${this.state.counts[l.i]}`}, đi tiếp.`;
         if (l.kind === 'blown') return `${name} mở trúng mìn, trừ 1 điểm.`;
-        if (l.kind === 'hint') return l.i < 0 ? 'Các ô còn lại đều là mìn.' : 'Cả hai cùng bí, app mở giúp một ô.';
+        if (l.kind === 'hint') return l.i < 0 ? 'Các ô còn lại đều là mìn.' : 'Cả hai cùng bí, mở giúp một ô.';
+        if (l.kind === 'timeout') return `${name} hết giờ, không mất điểm.`;
         if (l.kind === 'pass') return `${name} đã xong lượt.`;
         if (l.kind === 'boom') return `${name} trúng mìn, trừ 3 điểm.`;
         return l.n > 1 ? `${name} mở ra ${l.n} ô, cộng 1 điểm.` : `${name} được 1 điểm.`;
@@ -3137,7 +3148,7 @@
         }).join('');
         const left = st.counts.filter((v, i) => v < 0 && !st.revealed[i]).length;
         const status = !hunt ? `<p class="status">${this.lastText()} ${st.gameOver ? '' : UI.turnText(turnP, ' mở')}</p>`
-          : `<div class="hunt"><p>${this.lastText()}</p>${st.gameOver ? '' : `<p class="goal ${safeMode ? 'safe' : ''}">${mine
+          : `<div class="hunt"><div class="top"><p>${this.lastText()}</p><b id="mem-clock" aria-hidden="true"></b></div>${st.gameOver ? '' : `<p class="goal ${safeMode ? 'safe' : ''}">${mine
             ? `${App.mode === 'local' ? escapeHtml(turnP.name) + ' chạm' : 'Chạm'} vào ô <b>${safeMode ? 'an toàn' : 'có mìn'}</b>` : `${escapeHtml(turnP.name)} đang tìm mìn`} <small>còn ${left} quả</small></p>`}</div>`;
         const pick = (id, text, off) => `<button class="${this.mode === id ? 'on' : ''} ${id}" aria-pressed="${this.mode === id}" ${off ? 'disabled' : ''} onclick="${M}.setMode('${id}')">${text}</button>`;
         const tools = !hunt ? `<p class="hintline">Còn ${st.safeRemaining} ô an toàn</p>`
@@ -3147,6 +3158,7 @@
           ${status}
           <div class="mines ${safeMode ? 'safe' : ''}" style="--n:${st.size}">${cells}</div>
           ${st.gameOver ? '' : tools}`);
+        if ($('mem-clock')) this.paintClock($('mem-clock'));
         UI.noteTurn(mine);
       },
 
@@ -3169,15 +3181,7 @@
         const st = this.state, who = st.turnIdx, i = msg.idx;
         if (st.gameOver || !['OPEN', 'PROBE', 'PASS'].includes(msg.type) || App.players[who].id !== actorId) return;
         if (msg.type !== 'OPEN' && !st.hunt) return;
-        if (msg.type === 'PASS') {
-          st.idle = st.acted ? 0 : st.idle + 1;
-          this.endTurn();
-          if (st.idle < 2) return this.send({ who, kind: 'pass' }, 'tap');
-          st.idle = 0;
-          const at = this.bestHint(), n = at < 0 ? 0 : this.flood(at);
-          st.safeRemaining -= n;
-          return this.send({ i: at, who, n, kind: 'hint' }, 'turn');
-        }
+        if (msg.type === 'PASS') return this.leaveTurn('pass');
         if (!Number.isInteger(i) || i < 0 || i >= st.counts.length || st.revealed[i]) return;
         const probe = msg.type === 'PROBE', isMine = st.counts[i] === -1;
         if (probe && !st.probes) return;
@@ -3220,7 +3224,32 @@
         return at;
       },
 
+      // Bấm Xong lượt hoặc hết giờ. Hai lượt liền nhau không ai làm được gì thì mở giúp một ô
+      leaveTurn(kind) {
+        const st = this.state, who = st.turnIdx;
+        st.idle = st.acted ? 0 : st.idle + 1;
+        this.endTurn();
+        if (st.idle < 2) return this.send({ who, kind }, kind === 'pass' ? 'tap' : 'error');
+        st.idle = 0;
+        const at = this.bestHint(), n = at < 0 ? 0 : this.flood(at);
+        st.safeRemaining -= n;
+        this.send({ i: at, who, n, kind: 'hint' }, 'turn');
+      },
+
+      // Chỉ chủ phòng giữ đồng hồ thật, máy kia chỉ hiện số giây
+      arm(ms = this.TURN_MS + 500) {
+        clearTimeout(this.timer);
+        if (App.mode === 'online' && !App.isHost) return;
+        this.timer = setTimeout(() => {
+          if (App.members.some(m => m.away)) return this.arm(3000); // chờ người đang nối lại
+          this.leaveTurn('timeout');
+        }, ms);
+      },
+      paintClock(el) { GameEngine.modules.mastermind.paintClock.call(this, el); },
+
       endTurn() {
+        this.endAt = Date.now() + this.TURN_MS;
+        this.arm();
         this.state.turnIdx = 1 - this.state.turnIdx;
         this.state.probes = this.PROBES;
         this.state.acted = false;
@@ -3228,7 +3257,8 @@
 
       send(last, sound) {
         this.state.last = last;
-        const data = { state: this.state, sound };
+        if (this.state.gameOver) this.cleanup();
+        const data = { state: this.state, sound, left: this.state.hunt && !this.state.gameOver ? Math.max(1, this.endAt - Date.now()) : 0 };
         if (App.mode === 'online') App.broadcast({ type: 'GAME_SYNC', payload: data });
         this.applySync(data);
       },
@@ -3238,6 +3268,8 @@
       applySync(data) {
         const st = this.state = data.state;
         SoundFX.play(data.sound || 'tap');
+        this.endAt = data.left ? Date.now() + data.left : 0;
+        GameEngine.modules.memory.runClock.call(this);
         // Hết quyền mở hoặc đổi lượt thì quay về tìm mìn, khỏi chạm nhầm kiểu
         if (this.mode === 'safe' && (!st.probes || st.last.kind !== 'probe')) this.mode = 'mine';
         this.render();
@@ -3247,7 +3279,7 @@
         GameEngine.announceWinner(w ? `${w.name} thắng!` : 'Hòa nhau!', UI.rank([[p0, s0 + unit], [p1, s1 + unit]]), w ? [w.id] : []);
       },
 
-      cleanup() {}
+      cleanup() { clearTimeout(this.timer); clearInterval(this.clock); }
     };
 
     /* ==========================================================================
