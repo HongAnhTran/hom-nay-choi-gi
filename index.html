@@ -782,7 +782,7 @@
           <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để suy ra chỗ có mìn.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => opts && opts.level > 1
-          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt ${opts.level === 3 ? 90 : 60} giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.${opts.level === 3 ? ' <b>Khó:</b> cùng luật với mức Vừa, nhưng bàn hóc nhất, thường phải ghép hai số mới suy ra được.' : ''}</p>
+          ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt ${opts.level === 3 ? 90 : 45} giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.${opts.level === 3 ? ' <b>Khó:</b> cùng luật với mức Vừa, nhưng bàn hóc nhất, thường phải ghép hai số mới suy ra được.' : ''}</p>
           <div class="warn"><h3>Làm sai đủ 3 lần là thua luôn</h3><ul><li>Mỗi lần sai trừ 2 điểm và hết lượt.</li><li>Đừng đoán bậy: lúc nào trên bàn cũng có ít nhất một ô suy ra được.</li></ul></div>
           <div class="clue">${mineClue()}<p>Con số là số mìn ở 8 ô xung quanh. Quanh số <b>2</b> này chỉ còn 2 ô chưa mở, nên cả 2 đều có mìn.</p></div>
           <p><b>Số ở cuối hàng:</b> 3 hàng có ghi sẵn số mìn còn lại của cả hàng đó, tự giảm khi có quả lộ ra.</p>
@@ -2985,7 +2985,7 @@
       // Bàn săn mìn luôn giải được bằng suy luận, không cần đoán. Khó (pick) chọn bàn hóc nhất trong số bàn tạo thử
       LEVELS: {
         1: { size: 9, mines: 15 },
-        2: { size: 9, mines: 19, hunt: true, ms: 60000 }, // ms: thời gian cho cả lượt, dù tìm được nhiều quả
+        2: { size: 9, mines: 19, hunt: true, ms: 45000 }, // ms: thời gian cho cả lượt, dù tìm được nhiều quả
         3: { size: 9, mines: 19, hunt: true, ms: 90000, pick: 40 }
       },
       PICK_MS: 2000,   // tạo thử tối đa bấy lâu rồi lấy bàn hóc nhất đã có
