@@ -786,11 +786,11 @@
           <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Từ 8 số, mỗi số thêm được nhìn lâu hơn 1 giây, nhiều nhất là 10 giây. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
           <p>${lv === 1 ? '<b>Dễ:</b> bắt đầu với 4 số, ô trống được để lộ.' : '<b>Khó:</b> bắt đầu với 5 số, ô trống cũng úp. Úp xong, <b>hai ô tráo chỗ cho nhau</b> trước mắt bạn.'}</p>`; } },
       { id: 'memory', title: 'Lật hình', kind: 'Nhớ vị trí, tìm cặp hình giống nhau.', minP: 2, maxP: 2,
-        rules: `<p>Mỗi lượt lật 2 thẻ trong 15 giây.</p>
+        rules: (online, opts) => { const lv = (opts && opts.level) || 1; return `<p>Bàn có 16 thẻ, 8 cặp hình. Cả hai xem trước 5 giây rồi thẻ úp lại. Mỗi lượt lật 2 thẻ trong 15 giây.</p>
           <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
-          <li><b>Khác hình:</b> thẻ úp lại rồi đổi lượt. Ở mức Vừa và Khó, trước khi đổi lượt bạn được đẩy cả hàng hoặc cột đi một ô để làm rối người kia.</li></ul>
-          <p><b>Dễ:</b> 16 thẻ, xem trước 5 giây, các thẻ nằm yên một chỗ.<br><b>Vừa:</b> 16 thẻ, xem trước 5 giây, được đẩy hàng hoặc cột.<br><b>Khó:</b> 24 thẻ, đẩy hàng hoặc cột, không xem trước.</p>
-          <p>Ai ăn nhiều cặp hơn thì thắng.</p>` },
+          <li><b>Khác hình:</b> ${lv === 1 ? 'thẻ úp lại rồi đổi lượt.' : lv === 2 ? 'thẻ úp lại, bạn được <b>tráo chỗ 2 thẻ úp</b> để làm rối người kia, rồi đổi lượt.' : 'thẻ úp lại, bạn được <b>đẩy cả hàng hoặc cột đi một ô</b> để làm rối người kia, rồi đổi lượt. Thẻ cuối vòng về đầu.'}</li></ul>
+          ${lv === 1 ? '<p><b>Dễ:</b> các thẻ nằm yên một chỗ suốt ván.</p>' : `<p><b>${lv === 2 ? 'Vừa' : 'Khó'}:</b> nhìn kỹ lúc người kia ${lv === 2 ? 'tráo' : 'đẩy'} nhé, hình đã đổi chỗ rồi đấy.</p>`}
+          <p>Ai ăn nhiều cặp hơn thì thắng.</p>`; } },
       { id: 'mastermind', title: 'Đoán mật mã', kind: 'Cùng giải một mật mã, ai phá trước?', minP: 2, maxP: 2,
         rules: `<p>Thay phiên đoán. <b>Cả hai cùng thấy</b> gợi ý của nhau:</p>
           <ul><li><b>Đúng chỗ</b>: số đúng cả vị trí.</li>
@@ -2205,7 +2205,7 @@
 
 
     /* ============================================================================
-     * LẬT HÌNH: tìm cặp giống nhau, mức Vừa và Khó lật trượt thì được đẩy cả hàng/cột
+     * LẬT HÌNH: tìm cặp giống nhau, lật trượt thì mức Vừa được tráo 2 thẻ, mức Khó được đẩy cả hàng/cột
      * Vị trí hình (deck) chỉ nằm trên máy chủ phòng; máy kia chỉ nhận hình của thẻ đang ngửa.
      * ============================================================================ */
     GameEngine.modules.memory = {
@@ -2223,11 +2223,8 @@
         ['Cây dù', '<path d="M24 6v31a5 5 0 0 0 10 0" stroke="#46192d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 26a20 20 0 0 1 40 0c-3-4-7-4-10 0-3-4-7-4-10 0-3-4-7-4-10 0-3-4-7-4-10 0z" fill="#7a4aa6"/><path d="M24 6c-6 5-10 12-10 20M24 6c6 5 10 12 10 20" stroke="#c9aee3" stroke-width="1.6" fill="none"/>'],
         ['Trăng', '<path d="M31 5a19.5 19.5 0 1 0 12 28A17 17 0 0 1 31 5z" fill="#f4b92f"/><path d="M38 9l1.7 4.3L44 15l-4.3 1.7L38 21l-1.7-4.3L32 15l4.3-1.7z" fill="#3a66b5"/>']
       ],
-      LEVELS: {
-        1: { size: 16, push: false, peek: true },
-        2: { size: 16, push: true, peek: true },
-        3: { size: 24, push: true, peek: false }
-      },
+      SIZE: 16,
+      LEVELS: { 1: null, 2: 'swap', 3: 'push' }, // lật trượt thì được làm gì: không gì cả, tráo 2 thẻ, đẩy hàng/cột
       SHOW_MS: 1500,
       PEEK_MS: 5000,
       TURN_MS: 15000,
@@ -2238,8 +2235,7 @@
       prepareHostInitData(seed, customInit = {}) { return { level: customInit.level || 1 }; },
 
       init(stage, seed, initData) {
-        const level = this.LEVELS[initData.level] ? initData.level : 1;
-        const L = this.LEVELS[level];
+        const level = initData.level in this.LEVELS ? initData.level : 1;
         this.cleanup();
         this.options = { level };
         this.sel = [];
@@ -2247,19 +2243,18 @@
         this.endAt = 0;
         this.deck = [];
         this.state = {
-          slots: Array.from({ length: L.size }, () => ({ pic: null, owner: null })), // pic chỉ có khi thẻ ngửa
+          slots: Array.from({ length: this.SIZE }, () => ({ pic: null, owner: null })), // pic chỉ có khi thẻ ngửa
           phase: 'wait',  // 'wait' | 'peek' | 'flip' | 'show' (hai thẻ khác nhau đang ngửa) | 'swap' | 'end'
-          push: L.push, up: [], turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, scores: [0, 0], msg: '', move: null, moveNo: 0
+          mix: this.LEVELS[level], up: [], turnIdx: mulberry32(seed)() < 0.5 ? 0 : 1, scores: [0, 0], msg: '', move: null, moveNo: 0
         };
         this.render();
         if (!App.isHost) return;
         // Không dùng seed: seed có ở cả hai máy nên sẽ lộ vị trí hình
         const rnd = Math.random;
-        const pics = seededShuffle(this.PICS.map((_, i) => i), rnd).slice(0, L.size / 2);
+        const pics = seededShuffle(this.PICS.map((_, i) => i), rnd).slice(0, this.SIZE / 2);
         this.deck = seededShuffle([...pics, ...pics], rnd);
         const st = this.state;
         this.timer = setTimeout(() => {
-          if (!L.peek) return this.startTurn('turn');
           st.phase = 'peek';
           st.slots.forEach((s, i) => { s.pic = this.deck[i]; });
           this.sync('turn', this.PEEK_MS);
@@ -2270,7 +2265,7 @@
         }, 60);
       },
 
-      // Mở một nhịp chơi mới có đồng hồ (lật thẻ, hoặc đẩy). Chủ phòng giữ giờ
+      // Mở một nhịp chơi mới có đồng hồ (lật thẻ, hoặc tráo/đẩy). Chủ phòng giữ giờ
       startTurn(sound, phase = 'flip') {
         this.state.phase = phase;
         this.arm(this.TURN_MS + 400);
@@ -2298,12 +2293,19 @@
         const st = this.state;
         const p = App.players[st.turnIdx];
         if (App.mode === 'online' && p.id !== App.myId) return showToast(`Đang đến lượt ${p.name}, nhìn kỹ nhé.`);
-        if (st.slots[i].owner !== null && st.phase !== 'swap') return;
+        if (st.slots[i].owner !== null && !(st.mix === 'push' && st.phase === 'swap')) return;
         if (st.phase === 'flip') return App.sendGameAction({ type: 'FLIP', i }, p.id);
         if (st.phase !== 'swap') return;
         SoundFX.play('tap');
-        this.sel = this.sel[0] === i ? [] : [i]; // chọn một thẻ để chỉ ra hàng và cột muốn đẩy
-        this.render();
+        if (st.mix === 'push') { // chọn một thẻ để chỉ ra hàng và cột muốn đẩy
+          this.sel = this.sel[0] === i ? [] : [i];
+          return this.render();
+        }
+        this.sel = this.sel.includes(i) ? this.sel.filter(x => x !== i) : [...this.sel, i];
+        if (this.sel.length < 2) return this.render();
+        const [a, b] = this.sel;
+        this.sel = [];
+        App.sendGameAction({ type: 'SWAP', a, b }, p.id);
       },
 
       push(dir) {
@@ -2319,7 +2321,7 @@
         return dir === 'left' || dir === 'up' ? cells.reverse() : cells;
       },
 
-      skipPush() { this.sel = []; App.sendGameAction({ type: 'SKIP' }, App.players[this.state.turnIdx].id); },
+      skipMix() { this.sel = []; App.sendGameAction({ type: 'SKIP' }, App.players[this.state.turnIdx].id); },
 
       onHostAction(actorId, msg) {
         const st = this.state, me = App.players[st.turnIdx];
@@ -2352,7 +2354,7 @@
           this.timer = setTimeout(() => {
             st.up.forEach(i => { st.slots[i].pic = null; });
             st.up = [];
-            if (st.push) return this.startTurn('tap', 'swap');
+            if (st.mix) return this.startTurn('tap', 'swap');
             st.turnIdx = 1 - st.turnIdx; // mức Dễ: đổi lượt luôn
             this.startTurn('tap');
           }, this.SHOW_MS);
@@ -2360,8 +2362,15 @@
         }
 
         if (st.phase !== 'swap') return;
-        if (msg.type === 'SKIP') st.msg = `${me.name} không đẩy.`;
-        else if (msg.type === 'PUSH') {
+        if (msg.type === 'SKIP') st.msg = `${me.name} không ${st.mix === 'push' ? 'đẩy' : 'tráo'}.`;
+        else if (msg.type === 'SWAP' && st.mix === 'swap') {
+          const { a, b } = msg;
+          if (!down(a) || !down(b) || a === b) return;
+          [this.deck[a], this.deck[b]] = [this.deck[b], this.deck[a]];
+          st.move = { swap: true, cells: [a, b] };
+          st.moveNo++;
+          st.msg = `${me.name} vừa tráo 2 thẻ.`;
+        } else if (msg.type === 'PUSH' && st.mix === 'push') {
           if (!st.slots[msg.at] || !['left', 'right', 'up', 'down'].includes(msg.dir)) return;
           // Mỗi thẻ nhích một ô theo chiều đẩy, thẻ cuối vòng về đầu
           const cells = this.line(msg.at, msg.dir);
@@ -2415,16 +2424,16 @@
         const st = this.state, M = 'GameEngine.modules.memory';
         const p = App.players[st.turnIdx], end = st.phase === 'end';
         const mine = !end && (App.mode === 'local' || p.id === App.myId);
-        const acting = st.phase === 'swap' && mine, at = this.sel[0];
+        const push = st.mix === 'push', acting = st.phase === 'swap' && mine, at = this.sel[0];
         const was = this.seen || { open: [], moveNo: st.moveNo };
         const moved = st.moveNo !== was.moveNo;
         const open = st.slots.map(s => s.pic !== null);
         const cards = st.slots.map((s, i) => {
-          const inLine = acting && at !== undefined && (i % 4 === at % 4 || Math.floor(i / 4) === Math.floor(at / 4));
+          const inLine = acting && push && at !== undefined && (i % 4 === at % 4 || Math.floor(i / 4) === Math.floor(at / 4));
           const cls = ['mem', open[i] ? 'open' : '', s.owner !== null ? 'won' : '', this.sel.includes(i) ? 'sel' : inLine ? 'line' : '',
             !moved && was.open[i] !== undefined && was.open[i] !== open[i] ? 'turn' : '', st.phase === 'show' && st.up.includes(i) ? 'miss' : ''].join(' ');
           const label = open[i] ? this.PICS[s.pic][0] : `Thẻ úp hàng ${Math.floor(i / 4) + 1} cột ${i % 4 + 1}`;
-          return `<button class="${cls}" ${s.owner !== null ? `style="--c:${colorOf(App.players[s.owner])}" ${acting ? '' : 'disabled'}` : ''} aria-label="${label}" aria-pressed="${this.sel.includes(i)}" onclick="${M}.tap(${i})">${
+          return `<button class="${cls}" ${s.owner !== null ? `style="--c:${colorOf(App.players[s.owner])}" ${acting && push ? '' : 'disabled'}` : ''} aria-label="${label}" aria-pressed="${this.sel.includes(i)}" onclick="${M}.tap(${i})">${
             open[i] ? `<svg viewBox="0 0 48 48">${this.PICS[s.pic][1]}</svg>` : '<svg viewBox="0 0 48 48" class="back"><path d="M11 18l11 11M22 18L11 29"/><circle cx="32" cy="24" r="6"/></svg>'}</button>`;
         }).join('');
         const you = App.mode === 'local' ? `<b>${escapeHtml(p.name)}</b> ` : '<b>Bạn</b> ';
@@ -2432,19 +2441,19 @@
           : st.phase === 'wait' ? 'Đang xếp thẻ...'
           : st.phase === 'peek' ? '<b>Nhớ thật nhanh</b>, thẻ sắp úp lại!'
           : st.phase === 'show' ? 'Không trùng, nhớ vị trí nhé!'
-          : acting ? you + (at === undefined ? 'chạm một thẻ để đẩy hàng hoặc cột của nó' : 'chọn chiều đẩy')
-          : st.phase === 'swap' ? `<b>${escapeHtml(p.name)}</b> sắp đẩy một hàng hoặc cột, nhìn kỹ nhé!`
+          : acting ? you + (push ? (at === undefined ? 'chạm một thẻ để đẩy hàng hoặc cột của nó' : 'chọn chiều đẩy') : 'chọn 2 thẻ úp để đổi chỗ')
+          : st.phase === 'swap' ? `<b>${escapeHtml(p.name)}</b> sắp ${push ? 'đẩy một hàng hoặc cột' : 'tráo 2 thẻ'}, nhìn kỹ nhé!`
           : `${escapeHtml(st.msg)} ${UI.turnText(p)}`;
         const arrow = (dir, ic, t) => `<button class="btn sm grow main" aria-label="Đẩy ${t}" title="Đẩy ${t}" onclick="${M}.push('${dir}')">${icon(ic)}</button>`;
-        const foot = !acting ? '' : (at !== undefined ? arrow('left', 'left', 'sang trái') + arrow('right', 'right', 'sang phải') + arrow('up', 'up', 'lên') + arrow('down', 'down', 'xuống') : '')
-          + `<button class="btn sm grow" onclick="${M}.skipPush()">Không đẩy</button>`;
+        const foot = !acting ? '' : (push && at !== undefined ? arrow('left', 'left', 'sang trái') + arrow('right', 'right', 'sang phải') + arrow('up', 'up', 'lên') + arrow('down', 'down', 'xuống') : '')
+          + `<button class="btn sm grow" onclick="${M}.skipMix()">${push ? 'Không đẩy' : 'Không tráo'}</button>`;
         UI.stage(`
           ${UI.seats(App.players.map((q, i) => ({ p: q, on: !end && !['wait', 'peek'].includes(st.phase) && st.turnIdx === i, val: st.scores[i] })))}
           <div class="mem-head"><p class="status two">${status}</p><b id="mem-clock" aria-hidden="true"></b></div>
           <div class="memory" style="--n:${st.slots.length / 4}">${cards}</div>
           <div class="row under">${foot}</div>`);
         this.paintClock($('mem-clock'));
-        if (st.move && moved) this.animatePush(st.move.cells);
+        if (st.move && moved) this[st.move.swap ? 'animateSwap' : 'animatePush'](st.move.cells);
         this.seen = { open, moveNo: st.moveNo };
         UI.noteTurn(mine && !['wait', 'peek'].includes(st.phase));
       },
@@ -2461,7 +2470,7 @@
         });
       },
 
-      // Hai thẻ trượt đổi chỗ cho nhau (trò Nhớ số dùng)
+      // Hai thẻ trượt đổi chỗ cho nhau (trò Nhớ số cũng dùng)
       animateSwap([a, b]) {
         const els = document.querySelectorAll('#game-stage .mem');
         const A = els[a], B = els[b];

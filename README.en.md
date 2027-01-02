@@ -17,7 +17,7 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | **Dò mìn** | Minesweeping | Two-player minesweeper. On easy you avoid the mines. On higher levels you race to find them, on boards that never require guessing. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells. Harder deductions score more. On the higher levels, digits in marked cells stay hidden from the other player. |
 | **Nhớ số** | Number recall | See the board for a few seconds, then take turns uncovering the numbers in order. One more number each round, three mistakes and you lose. On hard, two tiles swap places after they are covered. |
-| **Lật hình** | Flip the pictures | Memory pairs. On the higher levels, a miss lets you shift a whole row or column to scramble what your opponent remembers. |
+| **Lật hình** | Flip the pictures | Memory pairs. After a miss, medium lets you swap two cards and hard lets you shift a whole row or column, to scramble what your opponent remembers. |
 | **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
 | **Cờ gánh** | Carrying chess | A folk game from Quảng Nam: step between two enemy pieces and both turn to your colour. |
@@ -40,7 +40,7 @@ Create a room, pick a game, read the rules, and both players tap **Sẵn sàng**
 | One player switches games mid-match | Switching or restarting needs the other player's consent |
 | The room dies when the host leaves | The remaining player becomes host, with the same code and link |
 | Code-breaking in parallel feels like playing alone | One shared code, alternating guesses and visible clues, so every guess helps both players |
-| Classic memory pairs rely on luck and waiting | On the higher levels, a miss lets you shift a whole row or column by one, so both players must keep updating what they remember |
+| Classic memory pairs rely on luck and waiting | On hard, a miss lets you shift a whole row or column by one, so both players must keep updating what they remember |
 | Mis-taps on a small board | Gomoku uses one tap to aim and a second to place |
 | Number recall would leak answers through sync data | Once covered, positions stay on the host and each tile is sent only when opened |
 | A number grid is too easy to scan | Numbers are scattered freely, varied in size and angle, never overlapping |
