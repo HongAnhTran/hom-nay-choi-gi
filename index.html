@@ -748,29 +748,11 @@
           <p><b>Kẹp đúng 2 quân</b> liền nhau ở hai đầu thì ăn 2 quân đó, tính cả ngang, dọc và chéo. Tự đánh vào giữa thì không bị ăn.</p>`
           : `<p><b>Dễ:</b> hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>`)
           + '<p>Trên điện thoại: chạm một ô để ngắm, chạm lần nữa để đặt quân. Ván sau đổi người đi trước.</p>' },
-      { id: 'recall', title: 'Nhớ số', kind: 'Nhìn vài giây, nhớ chỗ rồi mở số theo thứ tự.', minP: 2, maxP: 2, optionFirst: true,
-        rules: (online, opts) => { const lv = (opts && opts.level) || 1; return `<p>Các số hiện ra <b>5 giây</b> rồi úp lại hết. Hai người <b>thay nhau mở theo thứ tự</b>: người này mở số 1, người kia mở số 2, rồi lại tới số 3...</p>
-          <div class="warn"><h3>Sai đủ 3 lần là thua luôn</h3><ul><li>Mở nhầm ô, hoặc quá 10 giây chưa mở, tính là một lần sai.</li><li>App chỉ ra chỗ đúng, rồi người kia mở số tiếp theo.</li></ul></div>
-          <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Từ 8 số, mỗi số thêm được nhìn lâu hơn 1 giây, nhiều nhất là 10 giây. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
-          <p>${lv === 1 ? '<b>Dễ:</b> bắt đầu với 4 số, ô trống được để lộ.' : '<b>Khó:</b> bắt đầu với 5 số, ô trống cũng úp. Úp xong, <b>hai ô tráo chỗ cho nhau</b> trước mắt bạn.'}</p>`; } },
       { id: 'find100', title: 'Săn số', kind: 'Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng.', minP: 2, maxP: 2,
         rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến <b>100</b>.</p><p>${online
           ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
           : 'Mỗi người lần lượt tìm một số. Đồng hồ chỉ chạy khi đến lượt bạn, ai tìm nhanh hơn thì thắng.'}</p>
           <p><b>Dễ:</b> các số đứng yên.<br><b>Khó:</b> cứ tìm được một số là các số còn lại đổi chỗ cho nhau.</p>` },
-      { id: 'memory', title: 'Lật hình', kind: 'Nhớ vị trí, tìm cặp hình giống nhau.', minP: 2, maxP: 2,
-        rules: `<p>Mỗi lượt lật 2 thẻ trong 15 giây.</p>
-          <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
-          <li><b>Khác hình:</b> thẻ úp lại, bạn được xáo trộn bàn để làm rối người kia, rồi đổi lượt.</li></ul>
-          <p><b>Dễ:</b> 16 thẻ, xem trước 5 giây, được tráo 2 thẻ.<br><b>Vừa:</b> 16 thẻ, xem trước 5 giây, được đẩy cả hàng hoặc cột đi một ô.<br><b>Khó:</b> 24 thẻ, đẩy hàng hoặc cột, không xem trước.</p>
-          <p>Ai ăn nhiều cặp hơn thì thắng.</p>` },
-      { id: 'mastermind', title: 'Đoán mật mã', kind: 'Cùng giải một mật mã, ai phá trước?', minP: 2, maxP: 2,
-        rules: `<p>Thay phiên đoán. <b>Cả hai cùng thấy</b> gợi ý của nhau:</p>
-          <ul><li><b>Đúng chỗ</b>: số đúng cả vị trí.</li>
-          <li><b>Sai chỗ</b>: có trong mật mã nhưng ở vị trí khác.</li></ul>
-          <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai phá được <b>2 mật mã</b> trước thì thắng.</p>
-          <p><b>Dễ:</b> 4 số khác nhau, 90 giây mỗi lượt.<br><b>Vừa:</b> 5 số khác nhau, 2 phút.<br><b>Khó:</b> 5 số, có thể trùng, 2 phút.</p>
-          <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'mines', title: 'Dò mìn', kind: 'Đọc các con số để suy ra chỗ có mìn.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => opts && opts.level > 1
           ? `<p>Thay lượt nhau <b>săn 19 quả mìn</b>, mỗi lượt ${opts.level === 3 ? 90 : 45} giây. Hết mìn thì hết trận, ai nhiều điểm hơn thì thắng.${opts.level === 3 ? ' <b>Khó:</b> cùng luật với mức Vừa, nhưng bàn hóc nhất, thường phải ghép hai số mới suy ra được.' : ''}</p>
@@ -798,6 +780,24 @@
             ? '<li>Ai điền thì người kia chỉ thấy dấu ?, không thấy số.</li><li>Tự suy ra được thì điền vào để mở. Không có điểm, sai vẫn bị trừ và tính một lần sai.</li>'
             : '<li>Điền xong số bị giấu thành dấu ?. Tới lượt mình, chạm vào ô mình đã điền để xem lại.</li><li>Suy ra được số người kia giấu thì điền vào để mở. Không có điểm nhưng vẫn còn lượt.</li>'}</ul></div>`}
           <p>${online ? '<b>Ghi nháp</b> chỉ mình bạn thấy. Cả hai cùng bấm <b>Bí quá</b> thì mở một ô, không ai được điểm.' : 'Bấm <b>Mở một ô</b> khi cả hai cùng bí, không ai được điểm.'}</p>` },
+      { id: 'recall', title: 'Nhớ số', kind: 'Nhìn vài giây, nhớ chỗ rồi mở số theo thứ tự.', minP: 2, maxP: 2, optionFirst: true,
+        rules: (online, opts) => { const lv = (opts && opts.level) || 1; return `<p>Các số hiện ra <b>5 giây</b> rồi úp lại hết. Hai người <b>thay nhau mở theo thứ tự</b>: người này mở số 1, người kia mở số 2, rồi lại tới số 3...</p>
+          <div class="warn"><h3>Sai đủ 3 lần là thua luôn</h3><ul><li>Mở nhầm ô, hoặc quá 10 giây chưa mở, tính là một lần sai.</li><li>App chỉ ra chỗ đúng, rồi người kia mở số tiếp theo.</li></ul></div>
+          <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Từ 8 số, mỗi số thêm được nhìn lâu hơn 1 giây, nhiều nhất là 10 giây. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
+          <p>${lv === 1 ? '<b>Dễ:</b> bắt đầu với 4 số, ô trống được để lộ.' : '<b>Khó:</b> bắt đầu với 5 số, ô trống cũng úp. Úp xong, <b>hai ô tráo chỗ cho nhau</b> trước mắt bạn.'}</p>`; } },
+      { id: 'memory', title: 'Lật hình', kind: 'Nhớ vị trí, tìm cặp hình giống nhau.', minP: 2, maxP: 2,
+        rules: `<p>Mỗi lượt lật 2 thẻ trong 15 giây.</p>
+          <ul><li><b>Trùng hình:</b> ăn cặp đó và lật tiếp.</li>
+          <li><b>Khác hình:</b> thẻ úp lại, bạn được xáo trộn bàn để làm rối người kia, rồi đổi lượt.</li></ul>
+          <p><b>Dễ:</b> 16 thẻ, xem trước 5 giây, được tráo 2 thẻ.<br><b>Vừa:</b> 16 thẻ, xem trước 5 giây, được đẩy cả hàng hoặc cột đi một ô.<br><b>Khó:</b> 24 thẻ, đẩy hàng hoặc cột, không xem trước.</p>
+          <p>Ai ăn nhiều cặp hơn thì thắng.</p>` },
+      { id: 'mastermind', title: 'Đoán mật mã', kind: 'Cùng giải một mật mã, ai phá trước?', minP: 2, maxP: 2,
+        rules: `<p>Thay phiên đoán. <b>Cả hai cùng thấy</b> gợi ý của nhau:</p>
+          <ul><li><b>Đúng chỗ</b>: số đúng cả vị trí.</li>
+          <li><b>Sai chỗ</b>: có trong mật mã nhưng ở vị trí khác.</li></ul>
+          <p>Ví dụ mật mã 7029, đoán 7902: 1 đúng chỗ, 3 sai chỗ. Ai phá được <b>2 mật mã</b> trước thì thắng.</p>
+          <p><b>Dễ:</b> 4 số khác nhau, 90 giây mỗi lượt.<br><b>Vừa:</b> 5 số khác nhau, 2 phút.<br><b>Khó:</b> 5 số, có thể trùng, 2 phút.</p>
+          <p><b>Nháp</b> ghi ngay vào ô, chỉ mình bạn thấy.</p>` },
       { id: 'trio', title: 'Bộ ba', kind: 'Nhìn nhanh, tìm ra 3 thẻ thành bộ.', minP: 2, maxP: 2,
         rules: online => {
           const T = GameEngine.modules.trio, row = cs => `<div class="trio demo">${cs.map(c => `<div class="tri">${T.face(c)}</div>`).join('')}</div>`;

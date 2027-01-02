@@ -13,12 +13,12 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | Name in the app | Meaning | Game |
 | --- | --- | --- |
 | **Caro XO** | Caro XO | Gomoku: five in a row wins. On hard, you can also capture pairs. |
-| **Nhớ số** | Number recall | See the board for a few seconds, then take turns uncovering the numbers in order. One more number each round, three mistakes and you lose. On hard, two tiles swap places after they are covered. |
 | **Săn số** | Number hunt | Numbers are scattered on a page, and the faster eye wins. On hard, they swap places after every find. |
-| **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
-| **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
 | **Dò mìn** | Minesweeping | Two-player minesweeper. On easy you avoid the mines. On higher levels you race to find them, on boards that never require guessing. |
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells. Harder deductions score more. On the higher levels, digits in marked cells stay hidden from the other player. |
+| **Nhớ số** | Number recall | See the board for a few seconds, then take turns uncovering the numbers in order. One more number each round, three mistakes and you lose. On hard, two tiles swap places after they are covered. |
+| **Lật hình** | Flip the pictures | Memory pairs with a twist: miss, and you may swap cards or shift a whole row to scramble what your opponent remembers. |
+| **Đoán mật mã** | Crack the code | Take turns at one shared code (bulls and cows) and see every clue the other gets. Three difficulty levels. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
 | **Cờ gánh** | Carrying chess | A folk game from Quảng Nam: step between two enemy pieces and both turn to your colour. |
 | **Cờ vua** | Chess | Chess with full international rules and move hints. |
