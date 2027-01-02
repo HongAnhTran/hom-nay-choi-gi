@@ -807,10 +807,10 @@
           <div class="ganh-ex">${GameEngine.modules.ganh.sample('xox')}<span><b>Vây:</b> quân đối thủ hết đường đi thì cũng đổi màu.</span></div>
           <p><b>Nước mở:</b> vừa rời một điểm mà đối thủ vào đó gánh được thì họ bắt buộc phải gánh. Dùng để gài bẫy.</p>
           <p>Cả bàn về màu của bạn là thắng. 30 lượt liền không ai đổi được quân thì đếm quân.</p>` },
-      { id: 'recall', title: 'Nhớ số', kind: 'Nhìn 5 giây, nhớ chỗ rồi mở số theo thứ tự.', minP: 2, maxP: 2, optionFirst: true,
+      { id: 'recall', title: 'Nhớ số', kind: 'Nhìn vài giây, nhớ chỗ rồi mở số theo thứ tự.', minP: 2, maxP: 2, optionFirst: true,
         rules: (online, opts) => { const lv = (opts && opts.level) || 1; return `<p>Các số hiện ra <b>5 giây</b> rồi úp lại hết. Hai người <b>thay nhau mở theo thứ tự</b>: người này mở số 1, người kia mở số 2, rồi lại tới số 3...</p>
           <div class="warn"><h3>Sai đủ 3 lần là thua luôn</h3><ul><li>Mở nhầm ô, hoặc quá 10 giây chưa mở, tính là một lần sai.</li><li>App chỉ ra chỗ đúng, rồi người kia mở số tiếp theo.</li></ul></div>
-          <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
+          <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Từ 8 số, mỗi số thêm được nhìn lâu hơn 1 giây, nhiều nhất là 10 giây. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
           <p>${lv === 1 ? '<b>Dễ:</b> bắt đầu với 4 số, ô trống được để lộ.' : lv === 2 ? '<b>Vừa:</b> bắt đầu với 5 số, ô trống cũng úp nên khó đoán.' : '<b>Khó:</b> bắt đầu với 5 số, ô trống cũng úp. Úp xong, <b>hai ô tráo chỗ cho nhau</b> trước mắt bạn.'}</p>`; } },
       { id: 'chess', title: 'Cờ vua', kind: 'Luật quốc tế, có gợi ý ô đi được.', minP: 2, maxP: 2,
         rules: `<p>Chạm vào quân của bạn, các ô đi được sẽ hiện chấm xanh. Chạm ô đó để đi.</p>
@@ -3264,7 +3264,6 @@
       // from: vòng đầu có bấy nhiêu số, mỗi vòng thêm một. blank: để lộ ô trống. swap: úp xong thì tráo 2 ô
       LEVELS: { 1: { from: 4, blank: true }, 2: { from: 5 }, 3: { from: 5, swap: true } },
       SIZE: 20,          // bảng 4 cột, 5 hàng
-      LOOK_MS: 5000,     // thời gian nhìn bảng
       SWAP_MS: 1700,     // chờ hai ô tráo chỗ xong
       TURN_MS: 10000,    // thời gian mở một số
       SHOW_MS: 1800,     // chỉ ra chỗ đúng sau khi có người sai
@@ -3300,6 +3299,9 @@
         if (App.isHost) this.later(60, () => this.newRound());
       },
 
+      // Thời gian nhìn bảng: tới 7 số là 5 giây, rồi mỗi số thêm 1 giây, từ 12 số trở lên là 10 giây
+      lookMs(n) { return Math.min(10, Math.max(5, n - 2)) * 1000; },
+
       cleanup() { clearTimeout(this.timer); clearInterval(this.clock); },
 
       // Hẹn giờ ở máy chủ phòng, có người đang nối lại thì đợi
@@ -3312,8 +3314,8 @@
         const st = this.state, n = st.n;
         this.nums = seededShuffle(Array.from({ length: this.SIZE }, (_, i) => i < n ? i + 1 : 0), Math.random);
         Object.assign(st, { phase: 'look', next: 1, turnIdx: st.starter, up: this.nums.slice(), owner: Array(this.SIZE).fill(null), blank: [], bad: null, move: null });
-        this.sync('turn', this.LOOK_MS);
-        this.later(this.LOOK_MS, () => this.cover());
+        this.sync('turn', this.lookMs(n));
+        this.later(this.lookMs(n), () => this.cover());
       },
 
       cover() {
