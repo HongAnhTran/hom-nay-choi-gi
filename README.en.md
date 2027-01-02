@@ -20,7 +20,7 @@ Ten two-player games that run in a phone browser. One person creates a room and 
 | **Sudoku** | Sudoku | Both players solve one shared grid at the same time, competing for cells. Harder deductions score more. On the higher levels, digits in marked cells stay hidden from the other player. |
 | **Bộ ba** | Trios | Race to find three cards whose every feature is all the same or all different. Three difficulty levels. |
 | **Cờ gánh** | Carrying chess | A folk game from Quảng Nam: step between two enemy pieces and both turn to your colour. |
-| **Ô ăn quan** | Mandarin square capturing | A traditional Vietnamese mancala game of sowing and capturing stones. |
+| **Nhớ số** | Number recall | See the board for 5 seconds, then take turns uncovering the numbers in order. One more number each round, three mistakes and you lose. On hard, two tiles swap places after they are covered. |
 | **Cờ vua** | Chess | Chess with full international rules and move hints. |
 
 ![Screens of all ten games](docs/games.png)
@@ -42,10 +42,10 @@ Create a room, pick a game, read the rules, and both players tap **Sẵn sàng**
 | Code-breaking in parallel feels like playing alone | One shared code, alternating guesses and visible clues, so every guess helps both players |
 | Classic memory pairs rely on luck and waiting | A miss lets you shift a whole row or column by one, so both players must keep updating what they remember |
 | Mis-taps on a small board | Gomoku uses one tap to aim and a second to place |
-| Ô ăn quan moves are hard to follow | Replays the sowing stone by stone on both devices |
+| Number recall would leak answers through sync data | Once covered, positions stay on the host and each tile is sent only when opened |
 | A number grid is too easy to scan | Numbers are scattered freely, varied in size and angle, never overlapping |
 | A hint button can make a match unfair | Off by default, and enabled for both players or neither |
-| Sharing one device reveals hands and ships | A cover screen appears when the device changes hands |
+| Sharing one device can reveal hidden information | A cover screen appears when the device changes hands |
 
 ## How it works
 

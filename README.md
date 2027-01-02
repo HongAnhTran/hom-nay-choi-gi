@@ -20,7 +20,7 @@
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; ô càng khó suy ra càng nhiều điểm. Mức Vừa và Khó có ô bí mật, người kia điền thì mình không thấy số. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
 | **Cờ gánh** | Trò dân gian xứ Quảng: đi vào giữa hai quân đối thủ là cả hai đổi thành màu của mình. |
-| **Ô ăn quan** | Trò dân gian rải sỏi, tính trước để ăn được nhiều. |
+| **Nhớ số** | Nhìn bảng 5 giây rồi úp lại, thay nhau mở số theo thứ tự. Mỗi vòng thêm một số, sai đủ 3 lần là thua. Mức Khó tráo hai ô sau khi úp. |
 | **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 
 ![Màn hình của 10 trò chơi](docs/games.png)
@@ -42,7 +42,7 @@ Tạo phòng, chọn trò, đọc luật rồi cả hai cùng bấm **Sẵn sàn
 | Đoán mật mã mà ai nấy tự giải thì như chơi một mình | Cùng một đề, thay phiên đoán và thấy gợi ý của nhau, nên mỗi lần đoán vừa giúp mình vừa giúp đối thủ |
 | Lật hình kiểu cũ nhờ may và phải ngồi chờ | Lật trượt được đẩy cả hàng hoặc cột đi một ô, nên cả hai phải liên tục tính lại những gì đang nhớ |
 | Bấm nhầm trên bàn cờ caro nhỏ | Chạm một lần để ngắm, chạm lần nữa mới đặt quân |
-| Ô ăn quan rải quá nhanh, không hiểu vì sao được điểm | Diễn lại từng viên sỏi trên cả hai máy |
+| Nhớ số mà lộ đáp án trong dữ liệu gửi đi thì hết vui | Úp bảng xong, vị trí các số chỉ còn ở máy chủ phòng, mở ô nào mới gửi ô đó |
 | Trò tìm số xếp theo ô thì quá dễ | Rải số tự do trên giấy, to nhỏ và nghiêng khác nhau, không đè lên nhau |
 | Nút gợi ý dễ làm ván chơi mất công bằng | Tắt sẵn, và khi bật thì cả hai cùng có |
 | Chơi chung một máy dễ lộ bài | Màn che khi chuyền máy cho người kia |
