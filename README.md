@@ -13,6 +13,7 @@
 | Tên trong game | Cách chơi |
 | --- | --- |
 | **Caro XO** | Nối 5 quân liền nhau trước là thắng. Mức khó: kẹp hai đầu để ăn quân. |
+| **Nhớ số** | Nhìn bảng vài giây rồi úp lại, thay nhau mở số theo thứ tự. Mỗi vòng thêm một số, sai đủ 3 lần là thua. Mức Khó tráo hai ô sau khi úp. |
 | **Săn số** | Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng. Mức khó: số đổi chỗ sau mỗi lần tìm. |
 | **Lật hình** | Nhớ vị trí, tìm cặp giống nhau; lật trượt thì được tráo thẻ hoặc đẩy cả hàng để làm rối đối thủ. |
 | **Đoán mật mã** | Thay phiên phá cùng một mật mã, thấy hết gợi ý của nhau; ba mức khó. |
@@ -20,7 +21,6 @@
 | **Sudoku** | Hai người cùng giải một bảng, giành nhau từng ô; ô càng khó suy ra càng nhiều điểm. Mức Vừa và Khó có ô bí mật, người kia điền thì mình không thấy số. |
 | **Bộ ba** | Tìm nhanh 3 thẻ mà từng đặc điểm hoặc giống hết, hoặc khác hết; có ba mức khó. |
 | **Cờ gánh** | Trò dân gian xứ Quảng: đi vào giữa hai quân đối thủ là cả hai đổi thành màu của mình. |
-| **Nhớ số** | Nhìn bảng vài giây rồi úp lại, thay nhau mở số theo thứ tự. Mỗi vòng thêm một số, sai đủ 3 lần là thua. Mức Khó tráo hai ô sau khi úp. |
 | **Cờ vua** | Luật quốc tế, có gợi ý ô đi được. |
 
 ![Màn hình của 10 trò chơi](docs/games.png)

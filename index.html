@@ -748,6 +748,11 @@
           <p><b>Kẹp đúng 2 quân</b> liền nhau ở hai đầu thì ăn 2 quân đó, tính cả ngang, dọc và chéo. Tự đánh vào giữa thì không bị ăn.</p>`
           : `<p><b>Dễ:</b> hai người thay nhau đánh X và O trên bàn 15×15. <b>5 quân liền nhau</b> tính theo hàng ngang, dọc hoặc chéo.</p>`)
           + '<p>Trên điện thoại: chạm một ô để ngắm, chạm lần nữa để đặt quân. Ván sau đổi người đi trước.</p>' },
+      { id: 'recall', title: 'Nhớ số', kind: 'Nhìn vài giây, nhớ chỗ rồi mở số theo thứ tự.', minP: 2, maxP: 2, optionFirst: true,
+        rules: (online, opts) => { const lv = (opts && opts.level) || 1; return `<p>Các số hiện ra <b>5 giây</b> rồi úp lại hết. Hai người <b>thay nhau mở theo thứ tự</b>: người này mở số 1, người kia mở số 2, rồi lại tới số 3...</p>
+          <div class="warn"><h3>Sai đủ 3 lần là thua luôn</h3><ul><li>Mở nhầm ô, hoặc quá 10 giây chưa mở, tính là một lần sai.</li><li>App chỉ ra chỗ đúng, rồi người kia mở số tiếp theo.</li></ul></div>
+          <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Từ 8 số, mỗi số thêm được nhìn lâu hơn 1 giây, nhiều nhất là 10 giây. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
+          <p>${lv === 1 ? '<b>Dễ:</b> bắt đầu với 4 số, ô trống được để lộ.' : '<b>Khó:</b> bắt đầu với 5 số, ô trống cũng úp. Úp xong, <b>hai ô tráo chỗ cho nhau</b> trước mắt bạn.'}</p>`; } },
       { id: 'find100', title: 'Săn số', kind: 'Tìm số theo thứ tự, ai nhanh mắt hơn thì thắng.', minP: 2, maxP: 2,
         rules: online => `<p>Các số nằm lộn xộn trên giấy. Tìm lần lượt từ <b>1</b> đến <b>100</b>.</p><p>${online
           ? 'Cả hai cùng tìm một số, ai chạm trúng trước được 1 điểm.'
@@ -807,11 +812,6 @@
           <div class="ganh-ex">${GameEngine.modules.ganh.sample('xox')}<span><b>Vây:</b> quân đối thủ hết đường đi thì cũng đổi màu.</span></div>
           <p><b>Nước mở:</b> vừa rời một điểm mà đối thủ vào đó gánh được thì họ bắt buộc phải gánh. Dùng để gài bẫy.</p>
           <p>Cả bàn về màu của bạn là thắng. 30 lượt liền không ai đổi được quân thì đếm quân.</p>` },
-      { id: 'recall', title: 'Nhớ số', kind: 'Nhìn vài giây, nhớ chỗ rồi mở số theo thứ tự.', minP: 2, maxP: 2, optionFirst: true,
-        rules: (online, opts) => { const lv = (opts && opts.level) || 1; return `<p>Các số hiện ra <b>5 giây</b> rồi úp lại hết. Hai người <b>thay nhau mở theo thứ tự</b>: người này mở số 1, người kia mở số 2, rồi lại tới số 3...</p>
-          <div class="warn"><h3>Sai đủ 3 lần là thua luôn</h3><ul><li>Mở nhầm ô, hoặc quá 10 giây chưa mở, tính là một lần sai.</li><li>App chỉ ra chỗ đúng, rồi người kia mở số tiếp theo.</li></ul></div>
-          <p>Mở hết thì sang vòng mới, <b>thêm một số</b> và đổi người mở trước. Từ 8 số, mỗi số thêm được nhìn lâu hơn 1 giây, nhiều nhất là 10 giây. Nhớ cả số của người kia nhé, vì có người sai là thứ tự đổi ngay.</p>
-          <p>${lv === 1 ? '<b>Dễ:</b> bắt đầu với 4 số, ô trống được để lộ.' : '<b>Khó:</b> bắt đầu với 5 số, ô trống cũng úp. Úp xong, <b>hai ô tráo chỗ cho nhau</b> trước mắt bạn.'}</p>`; } },
       { id: 'chess', title: 'Cờ vua', kind: 'Luật quốc tế, có gợi ý ô đi được.', minP: 2, maxP: 2,
         rules: `<p>Chạm vào quân của bạn, các ô đi được sẽ hiện chấm xanh. Chạm ô đó để đi.</p>
           <ul><li>Có nhập thành và bắt tốt qua đường.</li><li>Tốt đi tới hàng cuối tự phong Hậu.</li><li>Vua bị chiếu sẽ có nền đỏ.</li></ul>` }
